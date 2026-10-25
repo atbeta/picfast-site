@@ -1,0 +1,901 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+// Code blocks that contain braces are kept in frontmatter so Astro does not
+// parse them as template expressions.
+const minimalEnv = `# Required
+PICFAST_DATABASE_URL=postgres://user:pass@host:5432/picfast?sslmode=require
+PICFAST_JWT_SECRET=<strong random secret>
+PICFAST_SERVER_BASE_URL=https://pics.example.com
+
+# Port: PICFAST_SERVER_PORT > platform PORT > 8080
+# PICFAST_SERVER_PORT=8080
+
+# Recommended on PaaS
+PICFAST_SERVER_METRICS_ENABLED=false
+PICFAST_JOBS_EMBEDDED=false
+PICFAST_JOBS_TOKEN=<random long token>
+PICFAST_DATABASE_AUTO_MIGRATE=false
+
+# First-boot storage and headless admin
+PICFAST_STORAGE_DEFAULT_TYPE=s3
+PICFAST_STORAGE_DEFAULT_CONFIG='{"endpoint":"...","region":"auto","bucket":"...","access_key":"...","secret_key":"...","link_mode":"proxy"}'
+PICFAST_APP_ADMIN_EMAIL=admin@example.com
+PICFAST_APP_ADMIN_PASSWORD=<strong password>`;
+
+const s3Env = `PICFAST_STORAGE_DEFAULT_TYPE=s3
+PICFAST_STORAGE_DEFAULT_CONFIG='{"endpoint":"https://s3.example.com","region":"auto","bucket":"pics","access_key":"AK","secret_key":"SK","url":"https://cdn.example.com"}'`;
+
+const r2Env = `PICFAST_STORAGE_DEFAULT_TYPE=s3
+PICFAST_STORAGE_DEFAULT_CONFIG='{"endpoint":"https://<account>.r2.cloudflarestorage.com","region":"auto","bucket":"pics","access_key":"AK","secret_key":"SK","use_path_style":true}'`;
+---
+
+<DocsLayout
+  title="Serverless &amp; Container PaaS"
+  description="Deploy PicFast on Render, Fly.io, Railway, Koyeb and Zeabur with the slim image, external PostgreSQL, S3-compatible storage and external job triggers."
+>
+  <h1>Serverless &amp; Container PaaS</h1>
+  <p>
+    Managed container platforms such as <strong>Render</strong>, <strong>Fly.io</strong>, <strong>Railway</strong>,
+    <strong>Koyeb</strong> and <strong>Zeabur</strong> give you a single container, an ephemeral filesystem and no
+    host access. Since 0.26 PicFast ships a <strong>slim image</strong> built for this shape &mdash; pure Go, no
+    libvips, about 13 MB compressed, and much faster cold starts.
+  </p>
+  <p>
+    This guide covers the three things every one of these platforms needs, the image choice, per-platform recipes,
+    free-tier notes and the checks to run before going live. For Docker Compose, reverse proxies and TLS, see
+    <a href="/docs/deployment">Deployment</a>.
+  </p>
+  <p>
+    <strong>In one sentence:</strong> instance disks are disposable and instances can be reclaimed at any time, so
+    PicFast needs <strong>external PostgreSQL</strong>, <strong>S3-compatible object storage</strong> and an
+    <strong>external job trigger</strong>.
+  </p>
+
+  <h2>1. The three prerequisites</h2>
+
+  <h3>1.1 External PostgreSQL</h3>
+  <p>The platform only runs the PicFast process, so the database must be a managed PostgreSQL service:</p>
+  <pre><code>PICFAST_DATABASE_URL=postgres://user:pass@host:5432/picfast?sslmode=require</code></pre>
+  <ul>
+    <li>
+      <strong>Free without a credit card:</strong> Neon (1 GB storage + 100 CU-hours per month, scales to zero when
+      idle, and the free plan does not bill overages), Aiven (free forever, no card) and Prisma Postgres (free
+      forever, no card). Render's own free PostgreSQL expires after 30 days &mdash; do not use it for a long-lived
+      deployment.
+    </li>
+    <li>
+      <strong>Background jobs can eat the free compute allowance:</strong> the built-in worker polls the database
+      every 5 seconds (<code>webhook.worker_interval</code>). While the instance is online, a database that scales
+      to zero on idle (such as Neon) never gets to sleep and burns its monthly compute. Set
+      <code>PICFAST_JOBS_EMBEDDED=false</code> and drive jobs externally (see 1.3) if that becomes a problem.
+    </li>
+    <li>
+      <strong>Transaction-mode poolers</strong> (Supabase <code>:6543</code>, Neon <code>-pooler</code>, pgbouncer)
+      need <code>default_query_exec_mode=exec</code> appended to the connection string. pgx statement caching is not
+      reliable behind a transaction pooler. Migrations must use the direct connection string (see
+      <a href="#migrations">Migrations</a>).
+    </li>
+    <li>
+      Keep <code>pool_max_conns</code> at <strong>3 or more</strong>: a background run holds one connection for its
+      advisory lock while other queries need connections. PicFast prints a warning at startup when the pool is too
+      small.
+    </li>
+    <li>
+      PicFast connects at startup and exits if <code>pool.Ping</code> fails. If a managed database suspends when idle,
+      the first request after a cold start can fail once while the database wakes up. Keep the database always-on, or
+      run at least one app instance.
+    </li>
+  </ul>
+
+  <h3>1.2 S3-compatible object storage</h3>
+  <p>
+    These platforms use an <strong>ephemeral</strong> container filesystem: restarts, redeploys and instance
+    reclamation all drop it. No platform lets several instances share one volume either, so local storage cannot
+    support more than one replica. Use S3-compatible storage &mdash; Cloudflare R2, TOS, OBS, Kodo, OSS, COS or MinIO.
+  </p>
+  <ul>
+    <li>
+      <strong>Free without a credit card:</strong> Backblaze B2 (first 10 GB), Tigris (5 GB) and Neon Object Storage
+      (5 GB on the same Neon account; path-style and SigV4 only). For Neon, either enable public read in the Neon
+      console or set the strategy's <code>link_mode</code> to <code>proxy</code> and let PicFast serve the images.
+    </li>
+    <li>
+      <strong>Cloudflare R2 requires a payment method</strong> before it can be enabled. Avoid it if you are
+      deliberately staying card-free.
+    </li>
+  </ul>
+  <p>
+    On first boot (when the database has no storage strategy yet) you can create the default strategy from
+    environment variables:
+  </p>
+  <pre><code>{s3Env}</code></pre>
+  <p>Cloudflare R2 uses the S3-compatible type as well:</p>
+  <pre><code>{r2Env}</code></pre>
+  <blockquote>
+    <p>
+      These variables apply <strong>only when the database has no storage strategy</strong>. If a strategy already
+      exists they are ignored and a WARN is logged. In that case:
+    </p>
+    <ul>
+      <li>
+        <strong>Recommended:</strong> add an S3/R2 strategy under <strong>Storage Strategies</strong> in the admin
+        console and make it the group default. Existing strategies and historical images are unaffected.
+      </li>
+      <li>
+        If the database has never stored an image and you want to keep using environment variables, run
+        <code>delete from strategies;</code> and restart. <strong>Side effects:</strong> <code>group_strategies</code>
+        is deleted by cascade and <code>images.strategy_id</code> is set to <code>NULL</code>, so do not do this when
+        there is history.
+      </li>
+      <li>
+        Or convert the existing row in place, preserving group mappings and image references:
+        <code>update strategies set name='Default Storage', strategy_type='s3', configs='...'::jsonb where id = 1;</code>
+      </li>
+    </ul>
+    <p>
+      <strong>Empty and malformed values behave differently:</strong> setting only
+      <code>PICFAST_STORAGE_DEFAULT_TYPE=s3</code> with an empty
+      <code>PICFAST_STORAGE_DEFAULT_CONFIG</code> falls back to local storage with a WARN (so a platform create screen
+      can offer it as optional), while invalid JSON refuses to start. That fail-fast behavior is deliberate: silently
+      treating a typo as &ldquo;use the local disk&rdquo; would lose images.
+    </p>
+  </blockquote>
+
+  <h3>1.3 External job trigger</h3>
+  <p>
+    On a long-running deployment, webhook delivery and hourly cleanup run inside the process. On platforms that
+    reclaim instances after a response, disable the embedded scheduler and trigger jobs from outside:
+  </p>
+  <pre><code>PICFAST_JOBS_EMBEDDED=false
+PICFAST_JOBS_TOKEN=&lt;random long token&gt;   # omit to leave the HTTP endpoint unregistered</code></pre>
+  <p>Two equivalent triggers, depending on what the platform supports:</p>
+  <ul>
+    <li>
+      <strong>HTTP:</strong> <code>POST /internal/jobs/run</code> with
+      <code>Authorization: Bearer $PICFAST_JOBS_TOKEN</code>. It runs one round synchronously and returns a JSON
+      report (500 when a task fails). The endpoint is rate-limited per source IP at 10 requests per minute.
+    </li>
+    <li>
+      <strong>CLI:</strong> <code>picfast jobs run</code> in the same image. It runs one round, prints the report as
+      JSON and exits with code 1 on failure.
+    </li>
+  </ul>
+  <p>
+    Trigger it <strong>once per minute</strong>: webhook delivery latency equals the trigger interval. Concurrent
+    triggers from several instances are safe &mdash; jobs serialize on PostgreSQL advisory locks and duplicates are
+    reported as <code>skipped</code>.
+  </p>
+
+  <h2>2. Choose the image</h2>
+  <table>
+    <thead>
+      <tr><th>Tag</th><th>What you get</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>latest</code> / <code>v0.26.0</code></td>
+        <td>
+          <strong>Full image</strong> (Debian slim + libvips + <code>pg_dump</code>): WebP output, text watermark,
+          and maintenance backup/restore. Larger, slower cold start.
+        </td>
+      </tr>
+      <tr>
+        <td><code>slim</code> / <code>v0.26.0-slim</code> / <code>0.26-slim</code></td>
+        <td>
+          <strong>Slim image</strong> (pure Go, distroless, no CGO): about 13 MB compressed (the full image is about
+          120 MB), fast cold start. Recommended for serverless and container PaaS.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Before deploying, confirm that you can live with the slim image's differences:</p>
+  <ul>
+    <li>No <strong>WebP output</strong> and no <strong>text watermark</strong> (the console hides options the server cannot apply).</li>
+    <li>
+      No <code>pg_dump</code>, so maintenance backup/restore in the admin console is unavailable. Use the full image,
+      or dump the database / take snapshots externally.
+    </li>
+    <li>Re-encoding does not preserve EXIF metadata, even when &ldquo;strip EXIF&rdquo; is off.</li>
+    <li>
+      WebP sources cannot be resized or compressed on the fly: <code>@w_</code>/<code>@q_</code> variants on a
+      <code>.webp</code> file return the original (WebP thumbnails still work).
+    </li>
+  </ul>
+
+  <h3>No shell: how to pass commands</h3>
+  <p>
+    The slim image is distroless &mdash; there is no shell and no package manager. Anything that runs through a shell
+    fails: <code>sh -c '...'</code>, <code>bash -c</code>, <code>&amp;&amp;</code>, pipes and redirection. The working
+    form is to <strong>exec the binary directly</strong>, i.e. &ldquo;override Docker <code>CMD</code>, append
+    arguments to the image <code>ENTRYPOINT</code>&rdquo;. In that case a migration command is <code>migrate</code>
+    and a jobs command is <code>jobs run</code>.
+  </p>
+  <p>
+    When a platform treats the command as a <strong>full command line</strong>, write the complete path:
+    <code>/usr/local/bin/picfast migrate</code> (the binary lives there in both images). The two forms differ by one
+    prefix. To tell which one your platform uses, read the deploy log: <code>unknown command "/usr/local/bin/picfast"</code>
+    means CMD semantics (drop the path), while <code>executable file not found</code> means you need the full path.
+  </p>
+  <p>
+    <strong>Memory:</strong> slim decodes with Go's standard library, so the whole bitmap is held in memory &mdash;
+    roughly <code>3 &times; width &times; height &times; 4</code> bytes per decode. Single-image decoding is capped at
+    64 megapixels (about 750 MB in the worst case), with at most 2 concurrent decodes. When image processing is on,
+    give the instance <strong>at least 1 GB</strong>. On 256&ndash;512 MB instances, disable processing or lower the
+    upload cap:
+  </p>
+  <pre><code>PICFAST_APP_SKIP_IMAGE_PROCESSING=true     # site settings in the console win over this env var
+PICFAST_APP_MAX_UPLOAD_BYTES=10485760      # default is 52428800 (50 MiB)</code></pre>
+  <p>
+    PicFast's own request limits are a 30s read timeout, a 60s write timeout and a 60s request-timeout middleware
+    (adjustable via <code>server.read_timeout</code>). Set the platform request timeout to <strong>60s or more</strong>;
+    a longer platform timeout buys nothing.
+  </p>
+  <p>
+    For production, use a <strong>fixed version tag</strong> such as <code>v0.26.0-slim</code>. Rolling tags like
+    <code>slim</code> or <code>0.26-slim</code> move with each release, and most PaaS platforms do not redeploy when
+    an image tag changes (Render and Koyeb both require a manual deploy).
+  </p>
+
+  <h2>3. Minimal environment</h2>
+  <pre><code>{minimalEnv}</code></pre>
+  <ul>
+    <li>
+      <strong>Port precedence:</strong> <code>PICFAST_SERVER_PORT</code> &gt; the platform-injected
+      <code>PORT</code> &gt; <code>8080</code>. If the platform injects <code>PORT</code>, PicFast follows it
+      automatically; on Fly.io (which does not inject it) use the default 8080 or set
+      <code>PICFAST_SERVER_PORT</code> explicitly.
+    </li>
+    <li>
+      <strong>Site settings override environment variables:</strong> once site name, site URL, registration/guest
+      upload switches or image-processing settings are saved in the admin console, they are persisted in the database
+      and the corresponding <code>PICFAST_APP_*</code> / <code>PICFAST_SERVER_BASE_URL</code> variables stop taking
+      effect. Use environment variables to bootstrap the first deploy, then change settings in the console.
+    </li>
+    <li>
+      Without <code>PICFAST_APP_ADMIN_EMAIL</code> and <code>PICFAST_APP_ADMIN_PASSWORD</code>, the first visit opens
+      the setup wizard. Set both for headless deployments.
+    </li>
+  </ul>
+  <p>Health probes are served at the root and need no authentication:</p>
+  <table>
+    <thead>
+      <tr><th>Endpoint</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>GET /healthz</code></td><td>Liveness. Always returns 200 and does not touch the database or disk.</td></tr>
+      <tr><td><code>GET /readyz</code></td><td>Readiness. Checks database connectivity only; returns 503 on failure.</td></tr>
+      <tr>
+        <td><code>GET /health</code></td>
+        <td>
+          Legacy. Also checks that <code>storage.local_root</code> is writable &mdash; point it at a writable path
+          (for example under <code>/tmp</code>) if you still use it as a probe.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. Platform recipes</h2>
+  <p>
+    The table is a quick orientation; the sections below have the commands, probes, hooks and caveats. Platform
+    details change, so check the vendor documentation before you commit to a plan.
+  </p>
+  <table class="wide-table">
+    <thead>
+      <tr><th>Platform</th><th>Image</th><th>Port</th><th>Migrations</th><th>Scheduled jobs</th><th>Scale to zero</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Render</strong></td>
+        <td>prebuilt image</td>
+        <td><code>PORT</code>, default <code>10000</code></td>
+        <td><code>preDeployCommand</code> (paid) or startup auto-migrate</td>
+        <td>Cron Jobs service (paid)</td>
+        <td>Free plan only</td>
+      </tr>
+      <tr>
+        <td>Fly.io</td>
+        <td><code>[build] image</code> in <code>fly.toml</code></td>
+        <td><code>internal_port</code>, default <code>8080</code></td>
+        <td><code>[deploy] release_command</code></td>
+        <td><code>fly machine run --schedule</code> (hourly at the finest)</td>
+        <td>yes (<code>auto_stop_machines</code>)</td>
+      </tr>
+      <tr>
+        <td>Railway</td>
+        <td>Docker Image service</td>
+        <td><code>PORT</code> injected</td>
+        <td>Pre-deploy Command</td>
+        <td>per-service cron, min. 5 minutes</td>
+        <td>yes (serverless)</td>
+      </tr>
+      <tr>
+        <td>Koyeb</td>
+        <td>Docker service</td>
+        <td><code>PORT</code> = lowest exposed port</td>
+        <td><code>koyeb services exec</code></td>
+        <td>not documented &mdash; external scheduler</td>
+        <td>yes (preview)</td>
+      </tr>
+      <tr>
+        <td>Zeabur</td>
+        <td>Docker Images service</td>
+        <td>declare the port yourself</td>
+        <td>console Command</td>
+        <td>not documented &mdash; external scheduler</td>
+        <td>no</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4.1 Render (one-click, Free plan, no credit card)</h3>
+  <p>
+    <a href="https://render.com/deploy?repo=https://github.com/atbeta/picfast" target="_blank" rel="noopener">
+      <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="44" />
+    </a>
+  </p>
+  <p>
+    The button reads <a href="https://github.com/atbeta/picfast/blob/main/render.yaml" target="_blank" rel="noopener"><code>render.yaml</code></a>
+    from the repository and creates a single <strong>Free web service</strong> running the prebuilt slim image &mdash;
+    no build, no registry and no credit card. Render asks for one thing during creation: a managed PostgreSQL
+    connection string. <a href="https://neon.com" target="_blank" rel="noopener">Neon</a> is a good fit (free forever,
+    no card; append <code>default_query_exec_mode=exec</code> when using its pooled string).
+  </p>
+  <ol>
+    <li>Open the site and complete the setup wizard.</li>
+    <li>Set <strong>Settings &rarr; Site URL</strong> to the assigned domain (or your custom domain).</li>
+    <li>
+      Add an S3-compatible strategy under <strong>Storage Strategies</strong> &mdash; Backblaze B2, Tigris and Neon
+      Object Storage all work without a card. The platform disk is ephemeral, so uploads left on local storage are
+      lost when the instance is replaced.
+    </li>
+  </ol>
+  <p>
+    <strong>Free-plan trade-offs:</strong> 0.1 CPU / 512 MB RAM; the service sleeps after 15 minutes without inbound
+    traffic and takes about a minute to wake; 750 instance hours per month; background jobs pause while it sleeps.
+    The blueprint lowers the per-file upload cap to 10 MiB so a 512 MB instance is not pushed into OOM while
+    decoding. Upgrade to a paid plan when you need scheduled jobs, more memory or a managed database.
+  </p>
+  <ul>
+    <li>
+      <strong>Port:</strong> Render injects <code>PORT</code> and a web service expects <strong>10000</strong> by
+      default. PicFast follows <code>PORT</code> automatically and must bind <code>0.0.0.0</code>; do not set
+      <code>PICFAST_SERVER_PORT</code> to a different value at the same time.
+    </li>
+    <li>
+      <strong>Health check:</strong> TCP by default. With <code>healthCheckPath</code> set, Render uses HTTP and treats
+      2xx/3xx as healthy, requiring a response within 5 seconds. After 15 seconds of failures it stops routing traffic;
+      after 60 seconds it restarts the instance.
+    </li>
+    <li>
+      <strong>Database:</strong> the blueprint intentionally does not create Render PostgreSQL (the free instance
+      expires after 30 days). Paste a Neon/Aiven connection string when creating the service; append
+      <code>default_query_exec_mode=exec</code> to pooled strings.
+    </li>
+    <li>
+      <strong>Migrations:</strong> on the free plan keep startup auto-migration (concurrent instances serialize on an
+      advisory lock). On a paid plan you can use <code>preDeployCommand: migrate</code> instead; it runs once in a
+      separate instance before deployment, and the command follows the &ldquo;override CMD&rdquo; semantics described
+      above.
+    </li>
+    <li>
+      <strong>Cron or more memory:</strong> Render cron has no free plan. Upgrade and add a cron service, then set
+      <code>PICFAST_JOBS_EMBEDDED=false</code> on the web service to avoid duplicate runs:
+    </li>
+  </ul>
+  <pre><code>  - type: cron
+    name: picfast-jobs
+    runtime: image
+    image:
+      url: docker.io/xbeta/picfast:slim
+    schedule: "*/5 * * * *"          # UTC
+    dockerCommand: jobs run          # overrides the image CMD
+    envVars:
+      - key: PICFAST_DATABASE_URL
+        sync: false</code></pre>
+  <p>
+    <strong>Docker Command semantics:</strong> it overrides the Dockerfile <code>CMD</code> and appends arguments to
+    the image <code>ENTRYPOINT</code>, so <code>jobs run</code> is enough. Render's documentation suggests joining
+    multiple commands with <code>/bin/sh -c</code> &mdash; the slim image has no shell, so that does not work. Image
+    services also do not redeploy when a tag moves (including <code>latest</code>); trigger a deploy manually.
+  </p>
+
+  <h3>4.2 Fly.io</h3>
+  <p>
+    Fly Machines are long-running VMs, but <code>auto_stop_machines</code> / <code>auto_start_machines</code> can stop
+    them when idle and wake them on request (roughly 2-second cold start; <code>suspend</code> is faster). Together
+    with the slim image that makes an on-demand container deployment.
+  </p>
+  <p><strong>Put a <code>fly.toml</code> in a directory (no repository clone needed):</strong></p>
+  <pre><code>app = "picfast"
+primary_region = "sin"           # pick a region close to you
+
+[build]
+  image = "docker.io/xbeta/picfast:v0.26.0-slim"   # prebuilt public image, no local build
+
+[env]
+  PICFAST_SERVER_BASE_URL = "https://picfast.fly.dev"
+  PICFAST_SERVER_METRICS_ENABLED = "false"
+  PICFAST_JOBS_EMBEDDED = "false"
+  PICFAST_DATABASE_AUTO_MIGRATE = "false"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+
+  [[http_service.checks]]        # probe readiness; the path must return 2xx directly (Fly does not follow redirects)
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "get"
+    path = "/readyz"
+    [http_service.checks.headers]
+      X-Forwarded-Proto = "https"   # with force_https, keeps the probe from being redirected
+
+[deploy]
+  release_command = "migrate"    # overrides CMD; the image ENTRYPOINT still runs → picfast migrate
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"                 # image processing needs memory, see section 2</code></pre>
+  <pre><code>fly apps create picfast        # first time only; image and config come from fly.toml
+fly secrets set \
+  PICFAST_DATABASE_URL='postgres://...' \
+  PICFAST_JWT_SECRET='...' \
+  PICFAST_JOBS_TOKEN='...'
+fly deploy</code></pre>
+  <ul>
+    <li>
+      <strong>Migrations:</strong> <code>[deploy] release_command = "migrate"</code> starts a temporary Machine before
+      each deploy and runs <code>/usr/local/bin/picfast migrate</code>; a failure aborts the deploy. Fly's semantics
+      are &ldquo;override CMD, keep ENTRYPOINT&rdquo;, so the bare subcommand is correct. The temporary Machine has
+      network access and secrets, but no volume.
+    </li>
+    <li>
+      <strong>Scheduled jobs:</strong> <code>fly machine run xbeta/picfast:v0.26.0-slim --app picfast --schedule hourly jobs run</code>
+      only supports hourly/daily/weekly/monthly. For minute-level webhook delivery, call
+      <code>POST /internal/jobs/run</code> from an external scheduler (GitHub Actions is about 5 minutes at best; a
+      crontab can do every minute), or keep <code>PICFAST_JOBS_EMBEDDED=true</code> and let the app stay resident.
+      Scheduled Machines are separate one-off instances: pass the variables they need with
+      <code>-e PICFAST_DATABASE_URL=...</code>; they do not mount a volume and do not start the app process for you.
+    </li>
+    <li>
+      <strong>Note:</strong> with <code>auto_stop_machines = "stop"</code>, background jobs stop with the instance, so
+      disabling the embedded scheduler and triggering externally is more predictable.
+    </li>
+  </ul>
+
+  <h3>4.3 Railway</h3>
+  <ol>
+    <li>New Project &rarr; <strong>Empty Project</strong> &rarr; Add a Service &rarr; <strong>Docker Image</strong>, image <code>xbeta/picfast:v0.26.0-slim</code>.</li>
+    <li>
+      Add the variables from section 3 (<code>PICFAST_SERVER_PORT=8080</code> is optional; Railway injects
+      <code>PORT</code> and PicFast follows it).
+    </li>
+    <li>
+      Settings &rarr; Networking &rarr; <strong>Generate Domain</strong> (gives you <code>*.up.railway.app</code> with
+      automatic HTTPS). Point the target port at 8080; Railway also probes the listening port when the domain is first
+      generated.
+    </li>
+    <li>
+      Health check: <code>/readyz</code> (any 2xx succeeds; default timeout 300s). Health-check requests come from
+      <code>healthcheck.railway.app</code>, so the app must accept that Host.
+    </li>
+    <li>
+      Migrations: set <strong>Pre-deploy Command</strong> to <code>migrate</code> and
+      <code>PICFAST_DATABASE_AUTO_MIGRATE=false</code>. It runs in a separate container with no volume and aborts the
+      deploy on failure. If the log says the executable was not found, use
+      <code>/usr/local/bin/picfast migrate</code> (see section 2). You can also skip the hook and migrate from
+      outside (see <a href="#migrations">Migrations</a>).
+    </li>
+    <li>
+      Scheduled jobs: add <strong>another service</strong> from the same image, set Settings &rarr;
+      <strong>Cron Schedule</strong> to <code>*/5 * * * *</code> and the start command to <code>jobs run</code> (again
+      &ldquo;override CMD&rdquo; semantics; use the full path if the executable is not found). Railway's minimum cron
+      interval is <strong>5 minutes</strong>, and the process must exit after each run (<code>picfast jobs run</code>
+      does; a run that is still going causes the next one to be skipped). For every-minute delivery, call
+      <code>POST /internal/jobs/run</code> from an external scheduler.
+    </li>
+  </ol>
+  <p><strong>Railway caveats:</strong></p>
+  <ul>
+    <li>HTTP request bodies must finish uploading within 5 minutes; idle connections without data are closed after 5 minutes; request headers are capped at 32 KB.</li>
+    <li>POST requests over port 80 are rewritten to GET. Always use the HTTPS URL.</li>
+    <li>
+      With Serverless enabled (scale to zero), the service sleeps after 5&ndash;10 idle minutes and the
+      <strong>first request after waking can return 502</strong>. For an image host that is linked from anywhere, keep
+      at least one replica running or accept the occasional 502.
+    </li>
+    <li>Config as Code (<code>railway.json</code> / <code>railway.toml</code>) is marked deprecated; prefer the console or Infrastructure as Code for new deployments.</li>
+  </ul>
+
+  <h3>4.4 Koyeb</h3>
+  <pre><code>koyeb services create picfast \
+  --docker docker.io/xbeta/picfast:v0.26.0-slim \
+  --type web \
+  --regions fra \
+  --instance-type small \
+  --ports 8080:http \
+  --min-scale 0 --max-scale 1 \
+  --env PICFAST_SERVER_BASE_URL=https://picfast-&lt;org&gt;.koyeb.app \
+  --env PICFAST_SERVER_METRICS_ENABLED=false \
+  --env PICFAST_JOBS_EMBEDDED=false \
+  --env PICFAST_DATABASE_AUTO_MIGRATE=false \
+  --env PICFAST_DATABASE_URL='&#123;&#123;secret.picfast_db_url&#125;&#125;' \
+  --env PICFAST_JWT_SECRET='&#123;&#123;secret.picfast_jwt&#125;&#125;'</code></pre>
+  <p>(Argument names depend on your <code>koyeb</code> CLI version; the console equivalent is &ldquo;Create Service &rarr; Docker&rdquo;.)</p>
+  <ul>
+    <li><strong>Port:</strong> Koyeb defines <code>PORT</code> (the lowest exposed port when not set explicitly). Ports are closed by default and must be exposed (<code>--ports 8080:http</code>).</li>
+    <li><strong>Health check:</strong> TCP by default; an HTTP path can be configured on the port (2xx/3xx is healthy). Traffic only switches after all exposed ports pass, otherwise the last healthy version stays up.</li>
+    <li><strong>Migrations:</strong> there is no release hook. Run <code>koyeb services exec picfast /usr/local/bin/picfast migrate</code> inside the instance (or <code>migrate</code> if the platform strips the path &mdash; see section 2), or migrate from outside (see <a href="#migrations">Migrations</a>).</li>
+    <li><strong>Scheduled jobs:</strong> Koyeb does not document cron. Call <code>POST /internal/jobs/run</code> from an external scheduler (GitHub Actions, Cloudflare Worker Cron, a crontab) or keep <code>PICFAST_JOBS_EMBEDDED</code> at its default and keep the instance resident.</li>
+    <li><strong>Scale to zero:</strong> set the minimum instance count to 0. It is a preview feature and <strong>HTTP/2 cannot wake a sleeping service</strong> (use HTTP/1.1 or a normal HTTPS refresh); waking takes about 1&ndash;5 seconds.</li>
+    <li><strong>Volumes:</strong> still a preview (only <code>was</code>/<code>fra</code>, 1&ndash;10 GB, exactly one replica). Do not use one for image data.</li>
+  </ul>
+
+  <h3>4.5 Zeabur</h3>
+  <ol>
+    <li>Create a project &rarr; Add Service &rarr; <strong>Docker Images</strong>, image <code>xbeta/picfast:v0.26.0-slim</code>.</li>
+    <li>Add the variables from section 3 under <strong>Environment Variables</strong> (you can reference other project variables with <code>$&#123;KEY&#125;</code>).</li>
+    <li>
+      Add a port: container port (for example 8080), type <strong>HTTP</strong>. Only declared ports are reachable;
+      HTTP ports get a TLS domain automatically (<code>*.zeabur.app</code>, or a custom domain).
+    </li>
+    <li>Settings &rarr; <strong>Health Check</strong>: <code>/readyz</code> (TCP by default; a custom path must return 2xx).</li>
+    <li>Migrations: run <code>/usr/local/bin/picfast migrate</code> from the service Overview &rarr; <strong>Command</strong> (or <code>jobs run</code> to run one round of background jobs manually).</li>
+    <li>Scheduled jobs: Zeabur does not document cron. Call <code>POST /internal/jobs/run</code> from an external scheduler, or let the embedded scheduler stay on (<code>PICFAST_JOBS_EMBEDDED=true</code>) and keep the service resident.</li>
+    <li>Scaling: Zeabur only scales vertically and <strong>cannot scale to zero</strong>. Suspend the service manually to stop billing.</li>
+  </ol>
+  <p><strong>Zeabur caveats:</strong></p>
+  <ul>
+    <li>Health checks run every 10s with a 5s timeout; three consecutive failures mark the service unhealthy. The old version keeps serving until the new one passes (with a volume attached it is stop-then-start, so expect a short outage).</li>
+    <li>Volumes cannot be shared across services (reusing a Volume ID creates a new one). Use object storage when data must be shared &mdash; exactly what section 1.2 describes.</li>
+    <li>When proxying through Cloudflare, do not use Full (Strict); certificate validation can fail.</li>
+  </ul>
+
+  <h2>5. Free tiers and no-card options</h2>
+  <p>
+    Verified against vendor docs in October 2026. Free tiers and promotions change often &mdash; confirm before you
+    rely on one.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Platform</th><th>Credit card?</th><th>Free allowance</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Render</strong></td>
+        <td>No for the Free plan</td>
+        <td>750 instance hours/month, 0.1 CPU / 512 MB</td>
+        <td>No free cron; free PostgreSQL expires after 30 days; sleeps after 15 idle minutes and takes about a minute to wake.</td>
+      </tr>
+      <tr>
+        <td><strong>Railway</strong></td>
+        <td>No (&ldquo;No credit card required&rdquo;)</td>
+        <td>30-day $5 trial, then Free at $1/month</td>
+        <td>Native cron, 5 minutes at the finest; the first request after sleep may return 502.</td>
+      </tr>
+      <tr>
+        <td><strong>Fly.io</strong></td>
+        <td>Trial no, afterwards yes</td>
+        <td>2 machine hours or 7 days</td>
+        <td>Apps stop running without a card.</td>
+      </tr>
+      <tr>
+        <td><strong>Koyeb</strong></td>
+        <td>Yes</td>
+        <td>New users can only pick Pro or above, with a $29 pre-authorization</td>
+        <td>The free tier is still documented but not reachable for new users.</td>
+      </tr>
+      <tr>
+        <td><strong>Northflank</strong></td>
+        <td>Yes, on every plan</td>
+        <td>Dev Sandbox: 2 services / 2 jobs / 1 addon</td>
+        <td>Official docs require a payment method first.</td>
+      </tr>
+      <tr>
+        <td><strong>Zeabur</strong></td>
+        <td>No</td>
+        <td>Free means &ldquo;manage your own servers&rdquo;</td>
+        <td>The shared cluster is closed to new projects, so there is effectively no free compute.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>The smallest card-free stack</strong> is <strong>Render Free (container) + Neon (PostgreSQL, free
+    forever) + Backblaze B2 or Neon Object Storage</strong> &mdash; none of the three needs a card, and Neon alone can
+    provide both PostgreSQL and 5 GB of object storage. When you need on-time cron or more memory, move to Railway
+    (native cron, 5 minutes) or a paid Render plan.
+  </p>
+
+  <h3>China platforms</h3>
+  <p>
+    Chinese platforms require <strong>real-name verification</strong> rather than an international credit card;
+    payment works through WeChat/Alipay. Whether the platform can pull a public Docker Hub image is usually the
+    deciding factor:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Platform</th><th>Public image?</th><th>Free allowance</th><th>Main caveats</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Tencent CloudBase Run</strong></td>
+        <td>Yes &mdash; Docker Hub is documented</td>
+        <td>Free trial at 0 CNY/month plus 3000 resource points/month (renewable for 6 months; roughly 37.5 hours of 1C2G or about 6.5 GB egress)</td>
+        <td>
+          Three official documents disagree on whether the free trial can create the service &mdash; test it. The quota
+          is shared across products (cloud storage/CDN traffic costs 460 points/GB). Official docs say
+          <strong>do not start background threads or processes outside the request handler</strong>, so disable the
+          embedded scheduler.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Alibaba Cloud Function Compute 3.0</strong></td>
+        <td>No &mdash; requires an ACR image in the same account and region</td>
+        <td>150k CU per cycle, for 3 consecutive cycles</td>
+        <td>
+          Overage switches to pay-as-you-go automatically. It does not inject <code>PORT</code> (only
+          <code>FC_CUSTOM_LISTEN_PORT</code>): map the listen port (for example 9000) to 8080 and align it with
+          <code>PICFAST_SERVER_PORT</code>.
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Volcengine veFaaS</strong></td>
+        <td>No &mdash; push to a registry in the same region (the CR trial ended)</td>
+        <td>None &mdash; the new-user trial package ended in May 2024</td>
+        <td>Web functions default to port <strong>8000</strong>, so set <code>PICFAST_SERVER_PORT=8000</code>; background processes are discouraged; there is no zero-cost path.</td>
+      </tr>
+      <tr>
+        <td><strong>Tencent SCF (container image)</strong></td>
+        <td>No &mdash; requires TCR (the personal edition is free; retagging works)</td>
+        <td>First 3 months: 1M invocations + 1M GB-seconds + 2 GB egress per month; pay-as-you-go afterwards</td>
+        <td>Port is fixed at <strong>9000</strong> and the HTTP server must be ready within 30 seconds. Suitable as a fallback or for scheduled jobs, not as the main web entry point.</td>
+      </tr>
+      <tr>
+        <td><strong>Huawei Cloud FunctionGraph</strong></td>
+        <td>No &mdash; requires SWR (the basic edition is free)</td>
+        <td>Long-term monthly: &le;1M requests, &le;400k GB-seconds</td>
+        <td>Port is fixed at <strong>8000</strong>. <strong>HTTP functions do not support scheduled triggers</strong>, so background jobs need event functions.</td>
+      </tr>
+      <tr>
+        <td><strong>Baidu AI Cloud CFC</strong></td>
+        <td>No &mdash; there is no container-image entry point (zip only)</td>
+        <td>New-user package for 3 months</td>
+        <td>Effectively out for containerized serverless.</td>
+      </tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>
+      <strong>CloudBase is the best technical fit:</strong> the only Chinese platform that pulls public Docker Hub
+      images, it injects <code>PORT</code> natively (the value always reflects the port the request arrived on), its
+      60s request timeout matches PicFast's <code>WriteTimeout</code>, and it includes PostgreSQL and cloud storage
+      reachable over the internal network &mdash; no external database or object storage required. Tencent does not
+      publish a cold-start figure (only that it depends on resources, image size and startup time; the widely quoted
+      &ldquo;30 seconds&rdquo; is SCF's startup timeout, not CloudBase's). The catch is confirming that the free
+      trial can create the service at all, and the quota only covers demos and functional testing.
+    </li>
+    <li>
+      <strong>Object storage free tiers in China:</strong> JD Cloud OSS is the only one that grants credit
+      <strong>every month</strong> (10 GB standard storage per region per month, valid for that month), and its trial
+      zone also has a new-user 50 GB / 6-month package plus 10 GB per month &mdash; more generous than Tencent COS
+      (one-off 50 GB / 180 days) for the first half year. Alibaba OSS is a one-off 20 GB / 3 months; Volcengine TOS,
+      Huawei OBS and Baidu BOS have no free tier; QingStor uses long-term tiered pricing (0&ndash;10 GB storage and
+      0&ndash;1 GB egress free). JD Cloud's free zone has no function compute, JKE, JCR or RDS, so do not look for
+      container products there. For PostgreSQL, besides CloudBase's built-in database, Alibaba RDS PostgreSQL only
+      offers a 1-month trial and <strong>starts charging automatically when it ends</strong> (release it manually);
+      PolarDB's &ldquo;first three months free&rdquo; ended in June 2025.
+    </li>
+    <li>
+      <strong>Other Chinese vendors are not usable</strong> (worth knowing so you do not try): JD Cloud Function
+      Service only supports Node.js 16, asynchronous invocation, no HTTP/cron trigger and no public network, so it
+      cannot host PicFast. JD Cloud's product called &ldquo;cloud hosting&rdquo; is actually IDC rack hosting, not
+      container hosting (its container products are Native Container / JKE / JCR, and Native Container requires a
+      balance above 50 CNY). QingCloud has no serverless or function-compute product at all. Neither requires a credit
+      card, but neither offers usable long-term free compute. For free PostgreSQL, Huawei, Baidu, JD and QingCloud
+      have none (Baidu's free GaiaDB is MySQL-compatible and does not work with PicFast's PostgreSQL).
+    </li>
+    <li>None of these vendors has a one-click entry point equivalent to Render's button. Prepare migrations as described in <a href="#migrations">Migrations</a> (for example run <code>picfast migrate</code> from CI over the direct connection string).</li>
+    <li>The quotas and limits above were checked against official docs in October 2026, often on promotional pages. Re-check before you start.</li>
+  </ul>
+
+  <h2>6. Client IP and trusted proxies</h2>
+  <p>
+    PicFast reads <code>X-Forwarded-For</code>, <code>X-Real-IP</code> and <code>X-Forwarded-Proto</code> to get the
+    real client IP for <strong>per-IP rate limiting, audit logs and the login cookie's <code>Secure</code> flag</strong>.
+    The rules live in <code>internal/clientip</code>:
+  </p>
+  <ol>
+    <li>
+      Headers are only read when the TCP peer (what the container sees) is trusted. <strong>Loopback, private ranges
+      (10/8, 172.16/12, 192.168/16, IPv6 ULA) and link-local addresses are trusted by default</strong>, no
+      configuration needed. Most platform ingress proxies connect from one of those, so this usually works out of the
+      box.
+    </li>
+    <li>
+      Resolution order: <code>CF-Connecting-IP</code> &rarr; the <strong>rightmost untrusted</strong> address in
+      <code>X-Forwarded-For</code> &rarr; <code>X-Real-IP</code> &rarr; the connection address.
+      <code>X-Forwarded-For</code> is scanned right to left for the first address not in the trusted list, so the list
+      should contain <strong>proxy hops only</strong>.
+    </li>
+  </ol>
+  <p>When the proxy source is a public address, configure comma-separated CIDRs:</p>
+  <pre><code>PICFAST_SERVER_TRUSTED_PROXIES="10.0.0.0/8,172.16.0.0/12,fc00::/7"</code></pre>
+  <blockquote>
+    <p>
+      <strong>Do not use <code>0.0.0.0/0</code>.</strong> It treats every address as a trusted proxy hop, so
+      <code>X-Forwarded-For</code> no longer contains a usable client address and PicFast falls back to
+      <code>X-Real-IP</code> or the proxy address &mdash; useless for per-IP rate limiting. Add only the ranges the
+      platform's proxy actually uses.
+    </p>
+  </blockquote>
+  <table>
+    <thead>
+      <tr><th>Platform</th><th>Client IP situation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Fly.io</td>
+        <td>
+          Fly also provides <code>Fly-Client-IP</code> (PicFast does not read it) and appends your app's own public IP
+          to the end of <code>X-Forwarded-For</code>. Because the right side wins, PicFast picks that public IP. Fix:
+          add the app's public IPs from <code>fly ips list</code> to <code>PICFAST_SERVER_TRUSTED_PROXIES</code>; the
+          right-hand entry is then skipped and the real client IP surfaces.
+        </td>
+      </tr>
+      <tr>
+        <td>Railway</td>
+        <td>
+          Documents <code>X-Real-IP</code> as the client IP and always sets <code>X-Forwarded-Proto: https</code>.
+          <code>X-Forwarded-For</code> is not in its documented header list, so PicFast falls back to
+          <code>X-Real-IP</code> when XFF has no usable address.
+        </td>
+      </tr>
+      <tr>
+        <td>Render / Koyeb / Zeabur</td>
+        <td>Forwarding behavior is undocumented and there are no published proxy ranges. Verify first, then decide whether to configure anything.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>How to verify:</strong> check the source IP in the admin audit log, or send enough requests to one endpoint
+    to trigger rate limiting (the limiter counts per instance). If every visitor appears to come from one address, the
+    proxy address is leaking through. If you cannot get the real IP, add the proxy range from the vendor docs to
+    <code>trusted_proxies</code>. Also make sure the site URL is <code>https://</code>; otherwise the login cookie
+    will not carry <code>Secure</code> (which is decided by a trusted <code>X-Forwarded-Proto: https</code> or direct
+    TLS).
+  </p>
+
+  <h2 id="migrations">7. Database migrations</h2>
+  <p>Migrations are embedded in the binary. Pick one of three approaches:</p>
+  <ol>
+    <li>
+      <strong>Automatic on startup (default):</strong> every instance tries to migrate at boot. Concurrent instances
+      are safe: golang-migrate serializes on a PostgreSQL session-level advisory lock, one instance applies the
+      migration and the others wait, find nothing to do and continue. The cost is a little extra cold-start time and
+      one database connection.
+    </li>
+    <li>
+      <strong>Platform release hook:</strong> Fly's <code>[deploy] release_command</code>, Railway's Pre-deploy
+      Command and Render's <code>preDeployCommand</code> run <code>picfast migrate</code> once before deployment (set
+      <code>PICFAST_DATABASE_AUTO_MIGRATE=false</code> at the same time). Fly overrides CMD and keeps ENTRYPOINT, so
+      use <code>migrate</code>; on the others, use the full path <code>/usr/local/bin/picfast migrate</code> if the
+      executable is not found (see section 2). The slim image has no shell, so do not write
+      <code>sh -c "picfast migrate"</code> or <code>a &amp;&amp; b</code>. Koyeb and Zeabur have no release hook; run
+      the command inside the instance instead.
+    </li>
+    <li>
+      <strong>From your machine or CI:</strong> no platform feature required &mdash; run the same image with the
+      direct connection string:
+    </li>
+  </ol>
+  <pre><code>PICFAST_DATABASE_URL='postgres://user:pass@direct-host:5432/picfast?sslmode=require' \
+  docker run --rm -e PICFAST_DATABASE_URL xbeta/picfast:v0.26.0-slim migrate</code></pre>
+  <blockquote>
+    <p>
+      <strong>Pooled connection strings cannot run migrations:</strong> the migration lock is session-level and a
+      transaction-mode pooler (Supabase <code>:6543</code>, Neon <code>-pooler</code>) cannot hold it reliably. Use a
+      direct or session-mode string for migrations; the app itself can use a pooled string with
+      <code>default_query_exec_mode=exec</code>.
+    </p>
+  </blockquote>
+  <p>
+    If the application account cannot create or alter tables (some managed PostgreSQL plans hand out restricted
+    accounts), keep <code>PICFAST_DATABASE_AUTO_MIGRATE=false</code> and run <code>picfast migrate</code> separately
+    with an account that has DDL rights.
+  </p>
+
+  <h2>8. Go-live checklist</h2>
+  <pre><code># 1) Probes
+curl -fsS https://pics.example.com/healthz     # expect 200 &#123;"status":"ok"&#125;
+curl -fsS https://pics.example.com/readyz      # expect 200 (503 when the database is unreachable)
+
+# 2) Upload an image and check object storage and thumbnails
+#    The URL should point at your storage/CDN domain; /t/&#123;md5&#125;.png should return a thumbnail
+curl -fsS -X POST https://pics.example.com/api/v1/upload \
+  -H "Authorization: Bearer YOUR_TOKEN" -F "file=@test.jpg"
+
+# 3) Trigger one round of background jobs (the external scheduler uses the same path)
+curl -fsS -X POST https://pics.example.com/internal/jobs/run \
+  -H "Authorization: Bearer $PICFAST_JOBS_TOKEN"</code></pre>
+  <p>Also confirm:</p>
+  <ul>
+    <li>Uploaded images are still reachable after an instance rebuild/redeploy (they are not on local disk).</li>
+    <li>The console shows an S3/R2 strategy, not the default local storage.</li>
+    <li>An external trigger is configured (or you accept the embedded scheduler while the instance is resident).</li>
+    <li>The site URL is <code>https://</code> and the login cookie carries <code>Secure</code>.</li>
+    <li>If scale-to-zero is on, uploads and logins work after a cold start.</li>
+  </ul>
+
+  <h2>9. Troubleshooting</h2>
+  <table>
+    <thead>
+      <tr><th>Symptom</th><th>Cause and fix</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Uploaded images 404 after a redeploy</td>
+        <td>The default <code>local</code> storage is on the ephemeral disk. Configure S3/R2 (section 1.2) and upload again; export old files before the instance is reclaimed (there is no command to move objects between strategies; <code>picfast maintenance doctor</code> reports missing objects).</td>
+      </tr>
+      <tr>
+        <td>Instance exits at startup</td>
+        <td>Cannot reach the database. Check <code>PICFAST_DATABASE_URL</code>, <code>sslmode</code>, outbound 5432 access and whether the managed database is suspended.</td>
+      </tr>
+      <tr>
+        <td>First request after a cold start fails</td>
+        <td>The database is waking up or the instance just started. Use <code>/readyz</code> for probes, relax readiness, or set a minimum of one instance.</td>
+      </tr>
+      <tr>
+        <td>OOM while uploading a large image</td>
+        <td>Slim decodes with the standard library; peak memory is about 3&times; the pixel count (section 2). Raise memory to 1 GB or more, or disable processing / lower <code>PICFAST_APP_MAX_UPLOAD_BYTES</code>.</td>
+      </tr>
+      <tr>
+        <td>Upload rejected by the platform gateway (413/timeout)</td>
+        <td>Most platforms do not publish a body limit; PicFast allows 50 MiB by default. Lower <code>PICFAST_APP_MAX_UPLOAD_BYTES</code> and make sure the platform timeout is 60s or more.</td>
+      </tr>
+      <tr>
+        <td>Webhooks are not delivered for a long time</td>
+        <td>The embedded scheduler is off (<code>PICFAST_JOBS_EMBEDDED=false</code>) but no external trigger is configured, or the interval is too long. Delivery latency equals the trigger interval; trigger every minute.</td>
+      </tr>
+      <tr>
+        <td>Rate limits are stricter than configured / every log entry has the same IP</td>
+        <td>PicFast sees the platform proxy address. See section 6.</td>
+      </tr>
+      <tr>
+        <td><code>@w_</code>/<code>@q_</code> variants of a <code>.webp</code> return the original</td>
+        <td>Slim cannot resize or compress WebP sources on the fly (section 2). Use the full image if you need it.</td>
+      </tr>
+      <tr>
+        <td>Migration reports &ldquo;dirty&rdquo; or the connection is interrupted</td>
+        <td>A transaction-mode pooled connection string was used. Run migrations over a direct/session-mode string (section 7).</td>
+      </tr>
+      <tr>
+        <td>Still on the old version after an upgrade</td>
+        <td>These platforms do not redeploy when an image tag moves (Render and Koyeb both require it). Trigger a deploy manually, or pin a version tag and make redeploying explicit.</td>
+      </tr>
+      <tr>
+        <td>The one-click deploy asks for a credit card</td>
+        <td>The old template included a cron service and a paid plan (Render cron has no free tier). The current <code>render.yaml</code> is Free-plan only and creates no cron or PostgreSQL, so no card is needed.</td>
+      </tr>
+      <tr>
+        <td>A 512 MB Free instance fails on slightly larger images</td>
+        <td>Pure-Go decoding peaks at roughly <code>3 &times; width &times; height &times; 4</code> bytes; the blueprint lowers the upload cap to 10 MiB. Lower <code>PICFAST_APP_MAX_UPLOAD_BYTES</code> further, disable image processing, or move to a plan with 1 GB or more.</td>
+      </tr>
+      <tr>
+        <td>The monthly free PostgreSQL allowance disappears quickly</td>
+        <td>The embedded worker polls the database every 5 seconds, which keeps an idle-scaling database such as Neon awake. Set <code>PICFAST_JOBS_EMBEDDED=false</code> and trigger jobs externally so the database can scale to zero after 5 idle minutes.</td>
+      </tr>
+      <tr>
+        <td>Webhooks stop after the instance has been idle</td>
+        <td>The Free plan sleeps after 15 minutes without inbound traffic, pausing the in-process scheduler. Upgrade and add a cron service, or call <code>POST /internal/jobs/run</code> from an external scheduler.</td>
+      </tr>
+    </tbody>
+  </table>
+</DocsLayout>

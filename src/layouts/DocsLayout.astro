@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { title, description, sidebar = [] } = Astro.props;
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
 const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
 ---
 
@@ -85,6 +85,9 @@ const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
         <ul class="sidebar-list">
           <li><a href={locale === 'en' ? '/docs/deployment' : '/zh/docs/deployment'} class:list={[{ active: currentPath.endsWith('deployment') }]}>
             {locale === 'en' ? 'Deployment' : '部署'}
+          </a></li>
+          <li><a href={locale === 'en' ? '/docs/serverless' : '/zh/docs/serverless'} class:list={[{ active: currentPath.endsWith('serverless') }]}>
+            {locale === 'en' ? 'Serverless & PaaS' : 'Serverless 与 PaaS'}
           </a></li>
           <li><a href={locale === 'en' ? '/docs/maintenance' : '/zh/docs/maintenance'} class:list={[{ active: currentPath.endsWith('maintenance') }]}>
             {locale === 'en' ? 'Backup & Maintenance' : '备份与维护'}
@@ -311,6 +314,39 @@ const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
 
   .docs-content :global(tbody tr:hover td) {
     background: var(--accent-subtle);
+  }
+
+  .docs-content :global(table.wide-table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .docs-content :global(table.wide-table th),
+  .docs-content :global(table.wide-table td) {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .docs-content :global(table.wide-table td code) {
+    white-space: normal;
+  }
+
+  .docs-content :global(table.wide-table th) {
+    position: static;
+  }
+
+  @media (max-width: 860px) {
+    .docs-content :global(table) {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .docs-content :global(th) {
+      position: static;
+    }
   }
 
   .docs-content :global(pre) {

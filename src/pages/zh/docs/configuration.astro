@@ -5,6 +5,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 <DocsLayout title="配置参考" description="PicFast 完整配置参考 — YAML 键名与环境变量。">
   <h1>配置参考</h1>
   <p>PicFast 支持两种配置方式：<code>config.yaml</code> 或 <code>PICFAST_</code> 前缀的环境变量。环境变量始终优先于 YAML 配置。</p>
+  <p>部署到 serverless / 容器 PaaS？外部任务触发、首启存储与可信代理相关的额外变量见 <a href="/zh/docs/serverless">Serverless 与容器 PaaS</a>。</p>
 
   <h2>完整示例（config.yaml）</h2>
   <pre><code>server:
