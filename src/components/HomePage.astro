@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
-import { homeContent, REPO_URL, DEMO_URL, type Locale } from '../data/home';
+import { homeContent, REPO_URL, DEMO_URL, SKIN_GUIDE_URL, type Locale } from '../data/home';
 import '../styles/home.css';
 
 interface Props {
@@ -18,15 +18,19 @@ const terminalHtml = c.hero.terminalCode
   .join('\n');
 ---
 
-<BaseLayout title={c.meta.title} description={c.meta.description} lang={locale === 'zh' ? 'zh' : 'en'}>
-  <div class="home">
+<BaseLayout title={c.meta.title} description={c.meta.description} lang={locale === 'zh' ? 'zh-CN' : 'en'}>
+  <div class="home" data-locale={locale}>
     <section class="hero">
-      <div class="container">
+      <div class="hero-glow" aria-hidden="true">
+        <span class="glow-a"></span>
+        <span class="glow-b"></span>
+      </div>
+      <div class="container hero-inner">
         <div class="hero-badge">
           <Icon name="check" size={14} />
           {c.hero.badge}
         </div>
-        <h1>{c.hero.titleA}<br />{c.hero.titleB}</h1>
+        <h1>{c.hero.titleA}<br /><span class="hero-title-accent">{c.hero.titleB}</span></h1>
         <p class="hero-sub" set:html={c.hero.sub} />
         <div class="hero-code">
           <div class="code-label">
@@ -35,7 +39,7 @@ const terminalHtml = c.hero.terminalCode
             <span class="dot green"></span>
             <span class="code-filename">{c.hero.terminalTitle}</span>
             <button type="button" class="hero-copy" data-copy-label={c.hero.copyLabel} data-copied-label={c.hero.copiedLabel} aria-label={c.hero.copyLabel}>
-              <Icon name="copy" size={14} />
+              <Icon name="copy" size={16} />
             </button>
           </div>
           <pre><code set:html={terminalHtml} /></pre>
@@ -54,31 +58,87 @@ const terminalHtml = c.hero.terminalCode
       </div>
     </section>
 
-    <section class="showcase">
+    <section id="skins" class="skins-showcase">
       <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">{c.showcase.heading}</h2>
-          <p class="section-sub" set:html={c.showcase.sub} />
+        <div class="section-head skins-head">
+          <span class="section-eyebrow">{c.skins.eyebrow}</span>
+          <h2 class="section-title">{c.skins.heading}</h2>
+          <p class="section-sub">{c.skins.sub}</p>
         </div>
-        <figure class="shot-frame">
-          <div class="shot-bar" aria-hidden="true">
-            <span class="dot red"></span>
-            <span class="dot yellow"></span>
-            <span class="dot green"></span>
-            <span class="shot-url">{c.showcase.url}</span>
+
+        <div class="skin-viewer" id="skin-viewer">
+          <div class="skin-tabs" role="tablist" aria-label={c.skins.tabsLabel}>
+            {c.skins.items.map((s, i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`skin-tab-${s.id}`}
+                aria-controls="skin-stage"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                class:list={['skin-tab', { active: i === 0 }]}
+                data-skin-id={s.id}
+                data-img={s.img}
+                data-name={s.name}
+                data-tag={s.tag}
+                data-body={s.body}
+              >
+                <span class={`skin-swatch swatch-${s.id}`} aria-hidden="true"></span>
+                {s.name}
+              </button>
+            ))}
           </div>
-          <a href={c.showcase.shot.src} target="_blank" rel="noopener" aria-label={c.showcase.shot.caption}>
-            <img
-              src={c.showcase.shot.src}
-              width={c.showcase.shot.width}
-              height={c.showcase.shot.height}
-              alt={c.showcase.shot.alt}
-              loading="lazy"
-              decoding="async"
-            />
+
+          <figure class="skin-stage" id="skin-stage" role="tabpanel" aria-labelledby="skin-tab-default">
+            <div class="shot-bar">
+              <span class="dot red" aria-hidden="true"></span>
+              <span class="dot yellow" aria-hidden="true"></span>
+              <span class="dot green" aria-hidden="true"></span>
+              <span class="shot-url" id="skin-stage-tag">{c.skins.items[0].tag}</span>
+            </div>
+            <a href={c.skins.items[0].img} target="_blank" rel="noopener" id="skin-stage-link" aria-label={c.skins.items[0].alt}>
+              <img
+                id="skin-stage-img"
+                src={c.skins.items[0].img}
+                width="1920"
+                height="1200"
+                alt={c.skins.items[0].alt}
+                loading="eager"
+                decoding="async"
+              />
+            </a>
+            <figcaption class="skin-stage-caption">
+              <strong id="skin-stage-name">{c.skins.items[0].name}</strong>
+              <p id="skin-stage-body">{c.skins.items[0].body}</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="skin-cards">
+          {c.skins.items.map((s) => (
+            <article class="skin-card">
+              <div class="skin-card-thumb">
+                <img src={s.img} alt={s.alt} width="480" height="300" loading="lazy" decoding="async" />
+              </div>
+              <div class="skin-card-body">
+                <h3>{s.name}</h3>
+                <span class="skin-card-tag">{s.tag}</span>
+                <p>{s.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div class="skins-cta-row">
+          <a href={`${docs}/skins`} class="btn btn-primary">
+            {c.skins.docsCta}
+            <Icon name="arrow" size={16} />
           </a>
-        </figure>
-        <p class="shot-caption">{c.showcase.shot.caption}</p>
+          <a href={SKIN_GUIDE_URL} target="_blank" rel="noopener" class="btn btn-secondary">
+            {c.skins.guideCta}
+            <Icon name="external" size={15} />
+          </a>
+        </div>
       </div>
     </section>
 
@@ -89,8 +149,8 @@ const terminalHtml = c.hero.terminalCode
           <p class="section-sub">{c.features.sub}</p>
         </div>
         <div class="features-grid">
-          {c.features.items.map((f) => (
-            <div class="feature-card">
+          {c.features.items.map((f, i) => (
+            <div class={`feature-card tone-${i % 3}`}>
               <div class="feature-icon">
                 <Icon name={f.icon} size={22} />
               </div>
@@ -170,6 +230,47 @@ const terminalHtml = c.hero.terminalCode
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(pre.textContent || '').then(done, function() {});
         }
+      });
+    });
+
+    var viewer = document.getElementById('skin-viewer');
+    if (!viewer) return;
+    var tabs = Array.prototype.slice.call(viewer.querySelectorAll('.skin-tab'));
+    var img = document.getElementById('skin-stage-img');
+    var link = document.getElementById('skin-stage-link');
+    var nameEl = document.getElementById('skin-stage-name');
+    var tagEl = document.getElementById('skin-stage-tag');
+    var bodyEl = document.getElementById('skin-stage-body');
+    var stage = document.getElementById('skin-stage');
+    if (!img || !link || !nameEl || !tagEl || !bodyEl || !stage) return;
+
+    function activate(tab, focusTab) {
+      tabs.forEach(function(t) {
+        var on = t === tab;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.setAttribute('tabindex', on ? '0' : '-1');
+      });
+      stage.setAttribute('aria-labelledby', tab.id);
+      img.src = tab.getAttribute('data-img') || img.src;
+      img.alt = tab.getAttribute('data-name') || '';
+      link.href = img.src;
+      link.setAttribute('aria-label', tab.getAttribute('data-name') || '');
+      nameEl.textContent = tab.getAttribute('data-name') || '';
+      tagEl.textContent = tab.getAttribute('data-tag') || '';
+      bodyEl.textContent = tab.getAttribute('data-body') || '';
+      if (focusTab) tab.focus();
+    }
+
+    tabs.forEach(function(tab, idx) {
+      tab.addEventListener('click', function() { activate(tab, false); });
+      tab.addEventListener('keydown', function(e) {
+        var next = null;
+        if (e.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') next = tabs[0];
+        else if (e.key === 'End') next = tabs[tabs.length - 1];
+        if (next) { e.preventDefault(); activate(next, true); }
       });
     });
   })();

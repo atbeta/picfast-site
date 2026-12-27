@@ -15,11 +15,14 @@ export interface HomeContent {
     copyLabel: string;
     copiedLabel: string;
   };
-  showcase: {
+  skins: {
+    eyebrow: string;
     heading: string;
     sub: string;
-    url: string;
-    shot: { src: string; width: number; height: number; alt: string; caption: string };
+    tabsLabel: string;
+    items: { id: string; name: string; tag: string; body: string; img: string; alt: string }[];
+    docsCta: string;
+    guideCta: string;
   };
   features: {
     heading: string;
@@ -40,6 +43,7 @@ export interface HomeContent {
 
 export const REPO_URL = 'https://github.com/atbeta/picfast';
 export const DEMO_URL = 'https://demo.picfast.dev';
+export const SKIN_GUIDE_URL = 'https://github.com/atbeta/picfast/blob/main/docs/skins.md';
 
 const TERMINAL_CODE = `$ docker network create picfast-net
 $ docker run -d --name picfast-db --network picfast-net \\
@@ -68,15 +72,15 @@ const LAUNCH_CODE = 'docker compose up -d';
 export const homeContent: Record<Locale, HomeContent> = {
   en: {
     meta: {
-      title: 'PicFast — Self-hosted Image Hosting',
+      title: 'PicFast — Self-hosted Image Hosting with Installable Skins',
       description:
-        'PicFast is a self-hosted image hosting app. Deploy in one command with Docker. Full admin panel, 6 storage backends, API-first with MCP AI integration and ShareX support.',
+        'PicFast is a self-hosted image hosting app with installable site skins, six storage backends, API-first OpenAPI docs, MCP for AI agents, and ShareX support.',
     },
     hero: {
-      badge: 'Open Source · GNU GPL v3',
+      badge: 'Open Source · GNU GPL v3 · Skins & AI-ready',
       titleA: 'Self-hosted image hosting,',
-      titleB: 'deployed in one command.',
-      sub: 'Pull and run with a single <code>docker run</code> — PostgreSQL, PicFast, and a guided setup wizard in minutes. ShareX, MCP for AI agents, and any HTTP client work natively.',
+      titleB: 'with its own point of view.',
+      sub: 'Upload by drag, paste, or API. ShareX, MCP for AI agents, and six storage backends work out of the box — and site skins let the whole public face look like yours.',
       primaryCta: 'Get Started',
       githubCta: 'View on GitHub',
       demoCta: 'Live Demo',
@@ -85,17 +89,55 @@ export const homeContent: Record<Locale, HomeContent> = {
       copyLabel: 'Copy commands',
       copiedLabel: 'Copied',
     },
-    showcase: {
-      heading: 'A full web console, included',
-      sub: 'Upload by drag &amp; drop, manage images and albums, and configure storage strategies — no database access required.',
-      url: 'picfast.example.com',
-      shot: {
-        src: '/images/console-en.png',
-        width: 2780,
-        height: 1772,
-        alt: 'PicFast web console — upload view',
-        caption: 'The PicFast web console — upload view',
-      },
+    skins: {
+      eyebrow: 'Skins & Appearance',
+      heading: 'Five ways your library can look. One platform underneath.',
+      sub: 'A skin in PicFast is a full page implementation, not just a CSS palette. Switch between these real screenshots — all taken from the current interface.',
+      tabsLabel: 'Preview a skin',
+      items: [
+        {
+          id: 'default',
+          name: 'Paper & Frame',
+          tag: 'Built-in default · Warm paper',
+          body: 'Warm paper tones and framed cards. Framed, compact, or list views, public/private filters, tag management in the detail drawer, and batch link copy.',
+          img: '/images/skins/default-en.jpg',
+          alt: 'Paper & Frame default skin — member library',
+        },
+        {
+          id: 'pop',
+          name: 'Pop',
+          tag: 'Official package · Sticker pop',
+          body: 'Candy pastels, bold ink outlines, and sticker cards. A playful take on uploads, library browsing, albums, and tags.',
+          img: '/images/skins/pop-en.jpg',
+          alt: 'Pop official skin — sticker gallery',
+        },
+        {
+          id: 'muse',
+          name: 'Muse',
+          tag: 'Official package · Night museum',
+          body: 'Obsidian velvet, champagne-gold rules, and serif plates. Opens in dark exhibition mode by default; light gallery is one click away.',
+          img: '/images/skins/muse-en.jpg',
+          alt: 'Muse official skin — dark museum gallery',
+        },
+        {
+          id: 'lumen',
+          name: 'Lumen',
+          tag: 'Official package · Optical bench',
+          body: 'Instrument grid, monospace dimensions, keyboard shortcuts, and three density views built for fast, high-volume browsing.',
+          img: '/images/skins/lumen-en.jpg',
+          alt: 'Lumen official skin — light table workbench',
+        },
+        {
+          id: 'tint',
+          name: 'Tint',
+          tag: 'Official package · Stained glass',
+          body: 'Extracts dominant colors from your photos to tint card borders and ambient room color, across all six skin routes.',
+          img: '/images/skins/tint-en.jpg',
+          alt: 'Tint official skin — color-tinted glass wall',
+        },
+      ],
+      docsCta: 'Skins & installation guide',
+      guideCta: 'Build your own skin (docs)',
     },
     features: {
       heading: 'Everything you need, one command away',
@@ -108,8 +150,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'grid',
-          title: 'Full Admin Panel',
-          body: 'Manage users, groups, storage strategies, images, and site configuration from a clean React dashboard. Day-to-day operations require no direct database access.',
+          title: 'Clear Separation of Spaces',
+          body: 'Public home, member library, personal settings, and admin console are four separate areas. Settings, admin, and login pages stay on official layouts so they always remain recognizable.',
         },
         {
           icon: 'code',
@@ -128,8 +170,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'image',
-          title: 'Image Processing &amp; Management',
-          body: 'Automatic thumbnail generation, configurable compression, and watermark support. EXIF extraction, tag-based organization, and advanced search (by keyword, extension, date range, tags). Manual admin moderation with a pre-built interface ready for third-party moderation services.',
+          title: 'Image Processing & Management',
+          body: 'Automatic thumbnails (or per-strategy on-demand rendering), compression, and watermarks. EXIF extraction, tag-based organization, visibility filtering, and advanced search. Manual admin moderation with a pre-built interface.',
         },
       ],
     },
@@ -176,15 +218,15 @@ export const homeContent: Record<Locale, HomeContent> = {
   },
   zh: {
     meta: {
-      title: 'PicFast — 自托管图床应用',
+      title: 'PicFast — 支持皮肤体系的自托管图床应用',
       description:
-        'PicFast 是开源自托管图床应用，一条 Docker 命令即可部署。完整管理面板、6 种存储后端、API 优先设计，支持 MCP 与 ShareX 接入。',
+        'PicFast 是开源自托管图床应用，支持站点级皮肤安装与 AI 辅助创作皮肤，内置 6 种存储后端、OpenAPI、MCP 与 ShareX 接入。',
     },
     hero: {
-      badge: '开源 · GNU GPL v3',
-      titleA: '一行命令，部署完整的',
-      titleB: '自托管图床。',
-      sub: '一条 <code>docker run</code> 即可启动，数分钟内完成部署。原生支持 ShareX、MCP（AI Agent）及任意 HTTP 客户端。',
+      badge: '开源 · GNU GPL v3 · 支持皮肤与 AI 创作',
+      titleA: '自托管图床，',
+      titleB: '也该有自己的样子。',
+      sub: '拖拽、粘贴或 API 上传，原生支持 ShareX、MCP（AI Agent）与 6 种存储后端；整页级皮肤让站点门面按你的想法呈现。',
       primaryCta: '快速开始',
       githubCta: 'GitHub',
       demoCta: '在线演示',
@@ -193,17 +235,55 @@ export const homeContent: Record<Locale, HomeContent> = {
       copyLabel: '复制命令',
       copiedLabel: '已复制',
     },
-    showcase: {
-      heading: '自带完整网页控制台',
-      sub: '拖拽上传、图片与相册管理、存储策略配置，全部在浏览器中完成，无需操作数据库。',
-      url: 'picfast.example.com',
-      shot: {
-        src: '/images/console-zh.png',
-        width: 2786,
-        height: 1806,
-        alt: 'PicFast 网页控制台 — 上传界面',
-        caption: 'PicFast 网页控制台 — 上传界面',
-      },
+    skins: {
+      eyebrow: '皮肤与外观',
+      heading: '五种截然不同的门面，同一套稳定底座',
+      sub: 'PicFast 的皮肤是完整的页面实现，而不只是换一组颜色变量。下面全部是真实界面截图，点击标签即可切换预览。',
+      tabsLabel: '切换皮肤预览',
+      items: [
+        {
+          id: 'default',
+          name: 'Paper & Frame · 纸与裱框',
+          tag: '内置默认 · 暖纸日常',
+          body: '暖纸色底与裱框卡片。支持装裱网格、紧凑缩略、列表三档视图，公开/私有筛选，详情抽屉标签管理，批量复制链接。',
+          img: '/images/skins/default-zh.jpg',
+          alt: '默认皮肤纸与裱框 — 成员图库',
+        },
+        {
+          id: 'pop',
+          name: 'Pop · 气泡',
+          tag: '官方皮肤包 · 贴纸波普',
+          body: '糖果色底、粗墨线与贴纸卡片，把上传、图库、相册和标签页变成轻松有趣的贴纸墙。',
+          img: '/images/skins/pop-zh.jpg',
+          alt: 'Pop 官方皮肤 — 贴纸墙图库',
+        },
+        {
+          id: 'muse',
+          name: 'Muse · 缪斯',
+          tag: '官方皮肤包 · 暗夜美术馆',
+          body: '曜石暖黑、香槟金细线与衬线展签。默认以暗夜展廊呈现，也可一键切换昼间浅色展厅。',
+          img: '/images/skins/muse-zh.jpg',
+          alt: 'Muse 官方皮肤 — 暗夜美术馆',
+        },
+        {
+          id: 'lumen',
+          name: 'Lumen · 观片台',
+          tag: '官方皮肤包 · 精密仪器',
+          body: '仪器网格、等宽尺寸信息与键盘快捷键浏览，配合多档密度切换，面向高频查看与整理。',
+          img: '/images/skins/lumen-zh.jpg',
+          alt: 'Lumen 官方皮肤 — 观片台工作台',
+        },
+        {
+          id: 'tint',
+          name: 'Tint · 染色',
+          tag: '官方皮肤包 · 取色彩玻',
+          body: '从每张照片提取主色，实时染亮卡片色边与空间强调色，完整覆盖全部 6 个皮肤路由。',
+          img: '/images/skins/tint-zh.jpg',
+          alt: 'Tint 官方皮肤 — 取色玻璃展墙',
+        },
+      ],
+      docsCta: '皮肤安装与管理指南',
+      guideCta: '制作自己的皮肤（文档）',
     },
     features: {
       heading: '功能完备，部署极简',
@@ -216,8 +296,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'grid',
-          title: '完整管理面板',
-          body: '基于 React 构建的管理后台，可集中管理用户、分组、存储策略、图片资源及站点配置。日常运维无需直接操作数据库。',
+          title: '四区界面清晰分工',
+          body: '公开首页、成员图库、个人设置与管理后台拆分为四个独立区域。设置、后台与登录认证页始终保持官方布局，确保界面可辨认、好返回。',
         },
         {
           icon: 'code',
@@ -237,7 +317,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         {
           icon: 'image',
           title: '图片处理与管理',
-          body: '自动生成缩略图，支持可配置的图片压缩与水印。自动提取 EXIF 元数据，支持标签分类管理，高级搜索（按关键词、扩展名、日期范围、标签筛选）。支持管理员手动审核，同时预置自动审核接口。',
+          body: '自动生成缩略图（或按策略改为实时渲染），支持可配置的图片压缩与水印。自动提取 EXIF 元数据，支持标签与公开/私有可见性筛选，高级搜索（按关键词、扩展名、日期范围、标签筛选）。支持管理员手动审核。',
         },
       ],
     },
