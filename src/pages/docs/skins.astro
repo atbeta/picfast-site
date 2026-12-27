@@ -1,0 +1,189 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="Skins & Appearance" description="Install, preview, and build PicFast site skins — full-page implementations with per-route fallback and a shared runtime kit.">
+  <h1>Skins &amp; Appearance</h1>
+  <p>
+    PicFast skins are <strong>whole-page implementations</strong>, not just a set of CSS color tokens. A skin is a static directory (or a <code>.zip</code> package) with its own HTML, CSS, and JavaScript that declares which routes it covers. The PicFast server serves that skin for those routes and <strong>falls back to the built-in default skin</strong> for any route it does not implement.
+  </p>
+  <p>
+    A skin choice is <strong>site-wide</strong>: the admin picks one active skin, and guests and members see it on skinned pages. All skins share a server-provided runtime (<code>window.PicFastKit</code>, loaded from <code>/_skin-kit/v1.js</code>) that handles sessions, uploads, link formatting/copying, API requests, light/dark theme, and localization.
+  </p>
+
+  <h2>Where skins apply (and where they never do)</h2>
+  <p>The UI is split into four zones. Only experience pages are skinnable; settings, admin, and authentication pages always use the official layout.</p>
+
+  <table>
+    <thead><tr><th>Route type</th><th>URL</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>home</code></td><td><code>/</code></td><td>Public home. Default skin: guests see upload when <code>allow_guest_upload</code> is on (otherwise login redirect); logged-in members go to <code>/gallery</code>.</td></tr>
+      <tr><td><code>gallery</code></td><td><code>/gallery</code></td><td>Member library (post-login landing page). Skins check <code>pf.session()</code> and guide guests to login.</td></tr>
+      <tr><td><code>upload</code></td><td><code>/upload</code></td><td>Member standalone upload page (storage strategy, album, and visibility options).</td></tr>
+      <tr><td><code>albums</code></td><td><code>/albums</code></td><td>Member album management.</td></tr>
+      <tr><td><code>tags</code></td><td><code>/tags</code></td><td>Member tag management.</td></tr>
+      <tr><td><code>image</code></td><td><code>/images/&#123;key&#125;</code></td><td>Image detail / share page. Server injects Open Graph tags (image thumbnail for public/owner-approved viewers; private images never leak to unauthorized viewers).</td></tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>Never skinned:</strong> <code>/settings/*</code> (account, password, 2FA, API tokens, Webhooks, Connections), <code>/admin/*</code> (including Appearance &amp; Skins), <code>/login</code>, <code>/register</code>, <code>/forgot-password</code>, <code>/reset-password</code>, <code>/verify-email</code>, and <code>/setup</code>.</li>
+    <li><strong>Why settings and admin stay official:</strong> predictable, recognizable screens act as an anti-phishing anchor and guarantee that settings and admin pages stay reachable even if a custom skin breaks. They follow the site's name, logo, light/dark mode, and accent color, and include a prominent link back to <code>/gallery</code>.</li>
+    <li><strong>Navigation without surprises:</strong> skins place skin-owned pages in their main nav, and put Settings (<code>/settings/account</code>) and Admin Console (<code>/admin</code>, admins only) inside the account menu with a <code>↗</code> cue for cross-shell links.</li>
+    <li><strong>Old bookmarks keep working:</strong> legacy <code>/console/*</code> URLs return a <strong>302 redirect</strong> to their new location (preserving query strings). Image URLs (<code>/i/...</code>, <code>/t/...</code>) are unchanged.</li>
+    <li><strong>Account menu:</strong> logged-in members get Settings and Sign out; admins also get Admin Console. Guests get Login (and Register when registration is enabled).</li>
+  </ul>
+
+  <h2>Default skin and official packages</h2>
+  <p>
+    <strong>Default (<code>default</code> — Paper &amp; Frame)</strong> ships inside the frontend build at <code>&lt;webDir&gt;/skins/default/</code>. It always exists, cannot be deleted or overwritten by a zip upload, and is the final fallback for every skin. It includes three library view modes (Framed grid, Compact tiles, List view), public/private visibility filtering, album/tag URL filters, tag add/remove in the detail drawer, keyboard shortcuts (<code>/</code> to search, arrow keys to browse, <code>Esc</code> to close), and touch-visible card actions.
+  </p>
+  <p>
+    The other four official packages are <strong>not preinstalled</strong>. They appear in a dedicated "Official Skin Packages" section on the Appearance &amp; Skins page and can be installed or downloaded as zip archives. All four implement <strong>all six skin routes</strong>:
+  </p>
+
+  <table>
+    <thead><tr><th>Package</th><th>ID</th><th>Style</th><th>Signature behavior</th></tr></thead>
+    <tbody>
+      <tr><td>Pop (气泡)</td><td><code>pop</code></td><td>Sticker pop — candy pastels, thick outlines, playful cards</td><td>Sticker-wall gallery with hover copy and cheerful upload feedback</td></tr>
+      <tr><td>Muse (缪斯)</td><td><code>muse</code></td><td>Night museum — obsidian background, champagne gold rules, serif headings</td><td>Opens in dark exhibition mode by default; one-click light gallery mode (respects explicit local preference)</td></tr>
+      <tr><td>Lumen (观片台)</td><td><code>lumen</code></td><td>Precision optical bench — instrument grid, monospace metadata</td><td>Keyboard-first browsing, command palette, and multiple density views</td></tr>
+      <tr><td>Tint (染色)</td><td><code>tint</code></td><td>Stained glass — deep indigo glass panes and jewel accents</td><td>Extracts dominant colors from photos to color card borders and ambient accent color</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Install, preview, activate, and update</h2>
+  <p>Everything below lives in the official admin page: <strong>Admin Console → Appearance &amp; Skins</strong> (<code>/admin/appearance</code>).</p>
+
+  <h3>Install</h3>
+  <ul>
+    <li><strong>Official quick install / download:</strong> click Quick install on an official package card (server installs its packaged zip into <code>skins_dir</code>), or download the zip with Download zip (<code>/official-skins/&lt;id&gt;.zip</code>).</li>
+    <li><strong>Third-party zip upload:</strong> choose a <code>.zip</code> containing <code>skin.yaml</code> and click install. Equivalent API call: <code>POST /api/v1/admin/skins/install</code> (multipart field <code>file</code>).</li>
+    <li><strong>Server directory install:</strong> copy or symlink a skin folder into <code>skins_dir</code> (default <code>data/skins</code>; Docker <code>/app/data/skins</code>) and refresh the admin page. The directory name must match the manifest <code>id</code>.</li>
+    <li><strong>Same lifecycle for official and third-party packages:</strong> once installed into <code>skins_dir</code>, official packages behave exactly like third-party ones — uninstallable, and can be updated by uploading a newer zip or clicking Reinstall.</li>
+  </ul>
+
+  <h3>Preview without affecting visitors</h3>
+  <p>
+    Use the Preview buttons on any card or visit <code>/?preview_skin=&lt;id&gt;</code> (or <code>/gallery?preview_skin=&lt;id&gt;</code>) as an admin. The server sets a <strong>30-minute HttpOnly preview cookie</strong> so clicking links inside the previewed skin (e.g. moving from <code>/</code> to <code>/gallery</code>) keeps previewing it without carrying query parameters. A floating bar at the bottom shows the previewed skin and an <strong>Exit preview</strong> link (or visit <code>?preview_skin=</code>) to clear it. Non-admin users cannot trigger preview via query or cookie.
+  </p>
+
+  <h3>Activate, update, and recover</h3>
+  <ul>
+    <li>Click <strong>Use / Activate</strong> on an installed card to set <code>theme_config.skin</code>. Unimplemented routes automatically fall back to the default skin.</li>
+    <li><strong>After updating your Docker image / server binary:</strong> the built-in <code>default</code> skin updates automatically with the frontend build. Optional skins already installed in <code>skins_dir</code> are not overwritten automatically — use the <strong>Update to v…</strong> button in the Official Skin Packages section to reinstall them when a newer version is available.</li>
+    <li><strong>Persist skins on Docker:</strong> current Compose files mount <code>./data/skins:/app/data/skins</code> and set <code>PICFAST_SERVER_SKINS_DIR=/app/data/skins</code>. If you maintain your own Compose file from an older release, add that volume so container recreation does not erase installed skins.</li>
+    <li><strong>Rescue switch:</strong> click <strong>Restore default skin</strong> on <code>/admin/appearance</code> at any time. <code>/admin</code> and <code>/settings</code> never use third-party skins. Uninstalling the currently active skin automatically switches back to <code>default</code>.</li>
+  </ul>
+
+  <h2>Package structure and skin.yaml</h2>
+  <pre><code>my-skin/
+├── skin.yaml
+├── index.html
+├── style.css
+├── app.js
+└── preview.jpg</code></pre>
+
+  <pre><code>id: my-skin
+name: My Skin
+description: Short description shown in the admin card.
+version: 1.0.0
+author: you
+homepage: https://github.com/you/my-skin
+min_skin_api: 1
+max_skin_api: 1
+entry: index.html
+capabilities: [guest-upload, member-upload, library-write]
+preview: preview.jpg
+routes: [home, gallery, upload]</code></pre>
+
+  <ul>
+    <li><strong><code>id</code> (required):</strong> matches <code>^[a-z0-9][a-z0-9-]&#123;0,63&#125;$</code>. <code>default</code> is reserved and rejected for zip installs.</li>
+    <li><strong><code>routes</code> (required):</strong> non-empty subset of <code>home</code>, <code>gallery</code>, <code>upload</code>, <code>albums</code>, <code>tags</code>, <code>image</code>. One <code>entry</code> HTML file serves all declared routes; read <code>pf.boot.route</code> to render the right view.</li>
+    <li><strong><code>min_skin_api</code> / <code>max_skin_api</code>:</strong> skin API compatibility range. Server currently provides API version <code>1</code>. Incompatible skins fall back to <code>default</code> and are marked incompatible in admin.</li>
+    <li><strong><code>entry</code> (optional):</strong> defaults to <code>index.html</code>; must be a plain <code>.html</code> filename in the skin root.</li>
+    <li><strong><code>capabilities</code> (optional):</strong> advisory tags shown to admins before they enable a skin: <code>guest-upload</code> (anonymous upload), <code>member-upload</code> (member upload), <code>library-write</code> (deletes or edits images, albums, or tags). Declare them honestly.</li>
+    <li><strong><code>preview</code> (optional):</strong> a <code>.jpg</code>/.jpeg/.png/.webp/.svg filename in the skin root — the file must exist if declared.</li>
+    <li><strong>Strict fields:</strong> unknown or misspelled <code>skin.yaml</code> fields are rejected with a clear error. <code>name</code> defaults to <code>id</code>.</li>
+  </ul>
+
+  <p><strong>Server-enforced zip limits:</strong> <code>skin.yaml</code> at zip root or inside one single outer folder; no symlinks, no path traversal (<code>../</code>), no backslashes, no dotfiles/dot-directories (like <code>.DS_Store</code>); ≤500 entries, ≤100 MB total uncompressed size, ≤50 MB per file, ≤120 MB uploaded zip file, ≤64 KB <code>skin.yaml</code>. Extraction happens into a temp directory first and swaps atomically into place.</p>
+
+  <h2>Runtime injection, CSP, and design rules</h2>
+  <p>Before a skin's own scripts run, the server injects into <code>&lt;head&gt;</code>:</p>
+  <ol>
+    <li><code>&lt;base href="/skins/&lt;id&gt;/"&gt;</code></li>
+    <li><code>window.__PF_BOOT__ = &#123;...&#125;</code> (site config snapshot available immediately as <code>pf.boot</code> — no extra config request or flash)</li>
+    <li><code>&lt;script src="/_skin-kit/v1.js"&gt;&lt;/script&gt;</code> (synchronous, defines <code>window.PicFastKit</code>)</li>
+  </ol>
+
+  <ul>
+    <li><strong>Never write your own <code>&lt;base&gt;</code> tag</strong> (it overrides the server-injected base and breaks relative assets) and <strong>never re-include <code>/_skin-kit/v1.js</code></strong> (re-running it resets kit state). Just use <code>window.PicFastKit</code>.</li>
+    <li><strong>Static assets use relative paths</strong> (<code>href="style.css"</code>, <code>src="app.js"</code>, fonts under <code>fonts/...</code>). <strong>Page links use root-absolute paths</strong> (<code>href="/gallery"</code>, not <code>./gallery</code>, because <code>&lt;base&gt;</code> would resolve that under <code>/skins/&lt;id&gt;/</code>).</li>
+    <li><strong>Don't reference root <code>/assets/...</code></strong> from a non-default skin — that directory belongs to the official SPA. If you bundle with Vite, set <code>base: './'</code> and keep built files inside your skin package.</li>
+    <li><strong>CSP is never relaxed for skins:</strong> no external scripts, stylesheets, or fonts (bundle locally — no unpkg/jsdelivr/Google Fonts); no HTML inline event attributes like <code>onclick="..."</code> (blocked by <code>script-src-attr 'none'</code> — bind with <code>addEventListener</code> or DOM properties in JS); only same-origin network requests (<code>connect-src 'self'</code>).</li>
+    <li><strong><code>custom_css</code> scope:</strong> <code>custom_css</code> is injected into official pages and the default skin only — third-party skins never receive it. Third-party skins can apply <code>pf.boot.accent_color</code> via JS CSS variables if desired.</li>
+    <li><strong>Unauthenticated member routes:</strong> server HTML for <code>/gallery</code> etc. is also reachable anonymously — your skin JS must check <code>pf.session()</code> and redirect guests to <code>/login?next=/gallery</code>. Login returns users to a safe local <code>next</code> path.</li>
+  </ul>
+
+  <h3>What PicFastKit v1 provides (summary)</h3>
+  <ul>
+    <li><code>pf.api(path, opts)</code> — authenticated fetch to <code>/api/v1</code>, unwraps <code>data</code>, shared 401 refresh retry. <code>pf.session(force?)</code> / <code>pf.refreshSession()</code> and <code>pf.logout()</code>.</li>
+    <li><code>pf.upload(files, opts)</code> — concurrent queue with progress, retry, append via <code>handle.add()</code>, and cancellation via <code>handle.cancel(id?)</code> (cancelled items get <code>status: 'cancelled'</code>, are not retried, and report <code>err.cancelled === true</code> to <code>onFileError</code>). Members post to <code>/images</code>, guests to <code>/upload</code>.</li>
+    <li>Domain helpers: <code>pf.images.list/get/publicGet/update/remove/batchRemove</code>, <code>pf.albums.list/create/update/remove</code>, <code>pf.tags.list/create/forImage/addToImage/removeFromImage</code>, <code>pf.strategies.list()</code>.</li>
+    <li><code>pf.link(img, format?)</code>, <code>pf.copy(img, format?)</code>, <code>pf.copyText(text)</code> — supports <code>url</code>, <code>markdown</code>, <code>html</code>, <code>bbcode</code>, or custom templates with <code>&#123;url&#125;</code> and <code>&#123;name&#125;</code>.</li>
+    <li>Theme and locale: <code>pf.theme()</code>, <code>pf.setTheme(mode)</code>, <code>pf.onThemeChange(cb)</code>; <code>pf.locale()</code>, <code>pf.setLocale(lng)</code>, <code>pf.onLocaleChange(cb)</code>, <code>pf.messages(dict)</code>.</li>
+  </ul>
+  <p>Full field-by-field reference: <a href="https://github.com/atbeta/picfast/blob/main/docs/skins.md" target="_blank" rel="noopener">docs/skins.md on GitHub</a>.</p>
+
+  <h2>Build a skin with AI (recommended workflow)</h2>
+  <p>
+    Because a skin is plain HTML/CSS/JS plus a well-defined kit contract, AI coding assistants are very good at producing them. Every running PicFast instance exposes machine-readable, version-matched contract files:
+  </p>
+
+  <table>
+    <thead><tr><th>URL on your PicFast origin</th><th>What it contains</th></tr></thead>
+    <tbody>
+      <tr><td><code>/_skin-kit/SKILL.md</code></td><td>Complete Agent Skills file (<code>SKILL.md</code>) for AI assistants — rules, boot fields, kit API, real REST shapes, install loop</td></tr>
+      <tr><td><code>/_skin-kit/contract.json</code></td><td>Machine-readable route enum, capabilities, CSP rules, boot field descriptions, and kit method signatures</td></tr>
+      <tr><td><code>/_skin-kit/skin.schema.json</code></td><td>JSON Schema (Draft 2020-12) for <code>skin.yaml</code></td></tr>
+      <tr><td><code>/_skin-kit/v1.js</code></td><td>The exact runtime kit source your skin will execute with</td></tr>
+    </tbody>
+  </table>
+
+  <p>A practical loop with your AI assistant:</p>
+  <ol>
+    <li>Give your AI assistant the URL <code>https://&lt;your-site&gt;/_skin-kit/SKILL.md</code> (or save the repo's <code>internal/skin/authoring/SKILL.md</code> into its skills directory), and describe the visual style you want in plain language.</li>
+    <li>Have the AI scaffold from the reference starter (<code>picfast skin init my-skin --id my-skin</code>), which implements all six routes cleanly, then customize it.</li>
+    <li>Validate locally and fix reported findings until exit code is 0, then pack:</li>
+  </ol>
+  <pre><code># With the PicFast binary (canonical validator; flags work before or after the directory)
+picfast skin validate ./my-skin --json
+picfast skin pack ./my-skin -o my-skin.zip
+
+# Or with Node 18+ and zero dependencies (no PicFast binary needed)
+node scripts/skin-tool.mjs validate ./my-skin --json
+node scripts/skin-tool.mjs pack ./my-skin -o my-skin.zip</code></pre>
+  <p><code>scripts/skin-tool.mjs</code> lives at <a href="https://github.com/atbeta/picfast/blob/main/scripts/skin-tool.mjs" target="_blank" rel="noopener">scripts/skin-tool.mjs</a> in the main repo and can be downloaded standalone.</p>
+
+  <p>
+    The validator checks manifest and zip constraints plus the exact runtime traps AI tends to hit: external scripts/styles/fonts, inline <code>onclick</code> attributes, custom <code>&lt;base&gt;</code> tags, root <code>/assets/</code> references, duplicate kit scripts, relative page links, and cross-origin <code>fetch</code> calls — printing file, line, and a concrete fix hint (or structured JSON with <code>--json</code>). <code>picfast skin pack</code> strips dotfiles and skips packaging when errors exist.
+  </p>
+  <p>
+    Then upload the zip in <code>/admin/appearance</code> and click Preview — you do not have to activate it for visitors to iterate. For a fast local loop without re-zipping, symlink your folder into <code>skins_dir</code>: HTML shells are served <code>no-store</code> and assets <code>no-cache</code>, so a browser refresh picks up edits.
+  </p>
+  <ul>
+    <li><a href="https://github.com/atbeta/picfast/tree/main/internal/skin/starter" target="_blank" rel="noopener">Starter template source</a> — clean six-route reference skin</li>
+    <li><a href="https://github.com/atbeta/picfast/blob/main/docs/skin-design-guide.md" target="_blank" rel="noopener">Skin design positioning guide</a> — how official skins differentiate and quality bar checklist</li>
+  </ul>
+
+  <h2>Security model: read before installing</h2>
+  <blockquote>
+    <p>Skins are <strong>fully trusted same-origin code</strong> — the same model as WordPress themes. Once a visitor loads a skin, its JavaScript runs on your PicFast origin and can read localStorage tokens and call any API endpoint as the logged-in user (including admins). Keeping <code>/settings</code>, <code>/admin</code>, and <code>/login</code> official provides a recognizable anti-phishing anchor, <strong>not</strong> a sandbox against skin scripts.</p>
+  </blockquote>
+  <ul>
+    <li>Only install skins from sources you trust and review what they do (check <code>capabilities</code> declarations).</li>
+    <li>Skins <strong>never auto-update</strong> and PicFast never pulls skin code from remote URLs silently. Every zip install or update is an explicit admin action.</li>
+    <li><code>default</code> cannot be overwritten or deleted, giving you a guaranteed clean recovery path.</li>
+  </ul>
+</DocsLayout>

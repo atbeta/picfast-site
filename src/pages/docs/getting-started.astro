@@ -8,8 +8,8 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     PicFast ships with a production-ready Docker Compose file — no source cloning required. Download the file, edit a few variables, and you're online.
   </p>
   <p>
-    <strong>Upgrading from 0.15 or earlier?</strong>
-    See the <a href="/docs/upgrading">upgrading guide</a> for breaking changes (theme system collapse, custom_css migration, etc.) before pulling the new image.
+    <strong>Upgrading an existing instance?</strong>
+    Read the <a href="/docs/upgrading">upgrading guide</a> for URL redirects (<code>/console/*</code> to the new zones), Docker skins volume persistence, and password-change breaking changes before pulling a new image.
   </p>
 
   <h2>1. Download the Compose file</h2>
@@ -36,7 +36,7 @@ PICFAST_APP_ADMIN_PASSWORD=your-admin-password</code></pre>
   <h2>3. Start</h2>
   <pre><code>docker compose up -d</code></pre>
   <p>This launches PostgreSQL and PicFast. Open <code>http://localhost:18080</code> and follow the guided setup wizard to create your admin account.</p>
-  <p>Data is stored in the current directory: <code>./data/postgres</code>, <code>./data/uploads</code>, <code>./data/thumbnails</code>.</p>
+  <p>Data is stored in the current directory: <code>./data/postgres</code>, <code>./data/uploads</code>, <code>./data/thumbnails</code>, and <code>./data/skins</code> (installed skins — persist it on upgrades).</p>
 
   <h2>4. Upload your first image</h2>
   <p>Log into the web UI and drag-drop a file, or use the API:</p>
@@ -50,6 +50,7 @@ PICFAST_APP_ADMIN_PASSWORD=your-admin-password</code></pre>
 
   <h2>Next steps</h2>
   <ul>
+    <li><a href="/docs/skins">Skins &amp; appearance guide &rarr;</a></li>
     <li><a href="/docs/configuration">Full configuration reference &rarr;</a></li>
     <li><a href="/docs/storage">Set up cloud storage backends &rarr;</a></li>
     <li><a href="/docs/api">API documentation &rarr;</a></li>

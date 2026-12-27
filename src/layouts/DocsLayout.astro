@@ -4,100 +4,105 @@ import BaseLayout from './BaseLayout.astro';
 interface Props {
   title: string;
   description?: string;
-  sidebar?: { label: string; href: string }[];
 }
 
-const { title, description, sidebar = [] } = Astro.props;
+const { title, description } = Astro.props;
 const currentPath = Astro.url.pathname.replace(/\/$/, '');
 const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
+const base = locale === 'en' ? '/docs' : '/zh/docs';
+const en = locale === 'en';
+
+const groups = [
+  {
+    heading: en ? 'Getting Started' : '快速开始',
+    links: [
+      { slug: 'getting-started', label: en ? 'Quick Start' : '快速开始' },
+      { slug: 'configuration', label: en ? 'Configuration' : '配置' },
+      { slug: 'oauth', label: en ? 'OAuth Login' : 'OAuth 登录' },
+    ],
+  },
+  {
+    heading: en ? 'Appearance' : '外观与皮肤',
+    links: [
+      { slug: 'skins', label: en ? 'Skins & Appearance' : '皮肤与外观' },
+      { slug: 'custom-css', label: en ? 'Custom CSS' : '自定义 CSS' },
+    ],
+  },
+  {
+    heading: en ? 'Guides' : '使用指南',
+    links: [
+      { slug: 'upload', label: en ? 'Upload Images' : '上传图片' },
+      { slug: 'image-processing', label: en ? 'Image Processing' : '图片处理' },
+      { slug: 'storage', label: en ? 'Storage Backends' : '存储后端' },
+      { slug: 'moderation', label: en ? 'Content Moderation' : '内容审核' },
+    ],
+  },
+  {
+    heading: en ? 'Integrations' : '集成',
+    links: [
+      { slug: 'api', label: en ? 'API Reference' : 'API 参考' },
+      { slug: 'sharex', label: en ? 'ShareX Integration' : 'ShareX 集成' },
+      { slug: 'client-tools', label: en ? 'Client Tools' : '客户端工具' },
+      { slug: 'mcp', label: en ? 'MCP Integration' : 'MCP 集成' },
+      { slug: 'webhooks', label: en ? 'Webhooks' : 'Webhooks' },
+    ],
+  },
+  {
+    heading: en ? 'Production' : '生产部署',
+    links: [
+      { slug: 'deployment', label: en ? 'Deployment' : '部署' },
+      { slug: 'serverless', label: en ? 'Serverless & PaaS' : 'Serverless 与 PaaS' },
+      { slug: 'maintenance', label: en ? 'Backup & Maintenance' : '备份与维护' },
+      { slug: 'home-network', label: en ? 'Home Network & NAS' : '家庭网络 & NAS' },
+      { slug: 'upgrading', label: en ? 'Upgrading' : '升级指南' },
+    ],
+  },
+];
 ---
 
 <BaseLayout title={`${title} — PicFast`} description={description}>
   <div class="docs-wrapper">
-    <aside class="docs-sidebar">
+    <aside class="docs-sidebar" aria-label={en ? 'Documentation sections' : '文档栏目'}>
       <div class="sidebar-inner">
-        <p class="sidebar-heading">
-          {locale === 'en' ? 'Getting Started' : '快速开始'}
-        </p>
-        <ul class="sidebar-list">
-          <li><a href={locale === 'en' ? '/docs/getting-started' : '/zh/docs/getting-started'} class:list={[{ active: currentPath.endsWith('getting-started') }]}>
-            {locale === 'en' ? 'Quick Start' : '快速开始'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/configuration' : '/zh/docs/configuration'} class:list={[{ active: currentPath.endsWith('configuration') }]}>
-            {locale === 'en' ? 'Configuration' : '配置'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/oauth' : '/zh/docs/oauth'} class:list={[{ active: currentPath.endsWith('oauth') }]}>
-            {locale === 'en' ? 'OAuth Login' : 'OAuth 登录'}
-          </a></li>
-        </ul>
-
-        <p class="sidebar-heading">
-          {locale === 'en' ? 'Theme' : '主题'}
-        </p>
-        <ul class="sidebar-list">
-          <li><a href={locale === 'en' ? '/docs/custom-css' : '/zh/docs/custom-css'} class:list={[{ active: currentPath.endsWith('custom-css') }]}>
-            {locale === 'en' ? 'Custom CSS' : '自定义 CSS'}
-          </a></li>
-        </ul>
-
-        <p class="sidebar-heading">
-          {locale === 'en' ? 'Guides' : '使用指南'}
-        </p>
-        <ul class="sidebar-list">
-          <li><a href={locale === 'en' ? '/docs/upload' : '/zh/docs/upload'} class:list={[{ active: currentPath.endsWith('upload') }]}>
-            {locale === 'en' ? 'Upload Images' : '上传图片'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/image-processing' : '/zh/docs/image-processing'} class:list={[{ active: currentPath.endsWith('image-processing') }]}>
-            {locale === 'en' ? 'Image Processing' : '图片处理'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/storage' : '/zh/docs/storage'} class:list={[{ active: currentPath.endsWith('storage') }]}>
-            {locale === 'en' ? 'Storage Backends' : '存储后端'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/moderation' : '/zh/docs/moderation'} class:list={[{ active: currentPath.endsWith('moderation') }]}>
-            {locale === 'en' ? 'Content Moderation' : '内容审核'}
-          </a></li>
-        </ul>
-
-        <p class="sidebar-heading">
-          {locale === 'en' ? 'Integrations' : '集成'}
-        </p>
-        <ul class="sidebar-list">
-          <li><a href={locale === 'en' ? '/docs/api' : '/zh/docs/api'} class:list={[{ active: currentPath.endsWith('api') }]}>
-            {locale === 'en' ? 'API Reference' : 'API 参考'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/sharex' : '/zh/docs/sharex'} class:list={[{ active: currentPath.endsWith('sharex') }]}>
-            {locale === 'en' ? 'ShareX Integration' : 'ShareX 集成'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/client-tools' : '/zh/docs/client-tools'} class:list={[{ active: currentPath.endsWith('client-tools') }]}>
-            {locale === 'en' ? 'Client Tools' : '客户端工具'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/mcp' : '/zh/docs/mcp'} class:list={[{ active: currentPath.endsWith('mcp') }]}>
-            {locale === 'en' ? 'MCP Integration' : 'MCP 集成'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/webhooks' : '/zh/docs/webhooks'} class:list={[{ active: currentPath.endsWith('webhooks') }]}>
-            {locale === 'en' ? 'Webhooks' : 'Webhooks'}
-          </a></li>
-        </ul>
-
-        <p class="sidebar-heading">
-          {locale === 'en' ? 'Production' : '生产部署'}
-        </p>
-        <ul class="sidebar-list">
-          <li><a href={locale === 'en' ? '/docs/deployment' : '/zh/docs/deployment'} class:list={[{ active: currentPath.endsWith('deployment') }]}>
-            {locale === 'en' ? 'Deployment' : '部署'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/serverless' : '/zh/docs/serverless'} class:list={[{ active: currentPath.endsWith('serverless') }]}>
-            {locale === 'en' ? 'Serverless & PaaS' : 'Serverless 与 PaaS'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/maintenance' : '/zh/docs/maintenance'} class:list={[{ active: currentPath.endsWith('maintenance') }]}>
-            {locale === 'en' ? 'Backup & Maintenance' : '备份与维护'}
-          </a></li>
-          <li><a href={locale === 'en' ? '/docs/home-network' : '/zh/docs/home-network'} class:list={[{ active: currentPath.endsWith('home-network') }]}>
-            {locale === 'en' ? 'Home Network & NAS' : '家庭网络 & NAS'}
-          </a></li>
-        </ul>
+        {groups.map((g) => (
+          <>
+            <p class="sidebar-heading">{g.heading}</p>
+            <ul class="sidebar-list">
+              {g.links.map((l) => (
+                <li>
+                  <a href={`${base}/${l.slug}`} class:list={[{ active: currentPath === `${base}/${l.slug}` }]}>
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
       </div>
     </aside>
+
+    <details class="docs-mobile-nav">
+      <summary>
+        <span>{en ? 'Browse documentation' : '浏览文档目录'}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="mobile-nav-body">
+        {groups.map((g) => (
+          <div class="mobile-nav-group">
+            <p class="mobile-nav-heading">{g.heading}</p>
+            <ul class="sidebar-list">
+              {g.links.map((l) => (
+                <li>
+                  <a href={`${base}/${l.slug}`} class:list={[{ active: currentPath === `${base}/${l.slug}` }]}>
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
 
     <article class="docs-content">
       <slot />
@@ -109,71 +114,49 @@ const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
   .docs-wrapper {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 2.5rem 2rem;
+    padding: 3rem 2rem 5rem;
     display: grid;
-    grid-template-columns: 190px 1fr;
-    gap: 2.5rem;
+    grid-template-columns: 216px minmax(0, 1fr);
+    gap: 3rem;
     align-items: start;
-  }
-
-  @media (max-width: 860px) {
-    .docs-wrapper {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
-    .docs-sidebar {
-      display: none;
-    }
   }
 
   .docs-sidebar {
     position: sticky;
-    top: 80px;
+    top: 96px;
+    max-height: calc(100vh - 116px);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 
-  .sidebar-inner {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
+  .sidebar-inner { display: flex; flex-direction: column; }
 
   .sidebar-heading {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.07em;
     color: var(--text-dim);
-    padding: 1rem 0.5rem 0.375rem;
-    margin-top: 0.25rem;
+    padding: 1rem 0.75rem 0.375rem;
+    margin-top: 0.5rem;
     border-top: 1px solid var(--border);
   }
+  .sidebar-heading:first-child { border-top: none; padding-top: 0; margin-top: 0; }
 
-  .sidebar-heading:first-child {
-    border-top: none;
-    padding-top: 0.25rem;
-  }
-
-  .sidebar-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
+  .sidebar-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
 
   .sidebar-list a {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: 38px;
     padding: 0.4375rem 0.75rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.84375rem;
+    border-radius: 999px;
+    font-size: 0.86rem;
     color: var(--text-muted);
     transition: color 0.15s ease, background-color 0.15s ease;
-    letter-spacing: -0.01em;
   }
 
-  .sidebar-list a:hover {
-    color: var(--text);
-    background: var(--bg-alt);
-  }
+  .sidebar-list a:hover { color: var(--text); background: var(--bg-alt); }
 
   .sidebar-list a.active {
     color: var(--accent);
@@ -181,86 +164,46 @@ const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
     font-weight: 600;
   }
 
-  .docs-content {
-    min-width: 0;
-  }
+  .docs-mobile-nav { display: none; }
+
+  .docs-content { min-width: 0; }
 
   .docs-content :global(h1) {
-    font-size: 2.25rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    font-family: var(--font-serif);
+    font-size: 2.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     margin-bottom: 1.25rem;
-    line-height: 1.22;
+    line-height: 1.18;
     color: var(--text);
   }
 
   .docs-content :global(h2),
   .docs-content :global(h3),
-  .docs-content :global(h4) {
-    scroll-margin-top: 80px; /* Account for fixed header */
-  }
+  .docs-content :global(h4) { scroll-margin-top: 110px; }
 
   .docs-content :global(h2) {
     font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    margin-top: 3rem;
+    margin-top: 2.75rem;
     margin-bottom: 1rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--border);
     color: var(--text);
   }
 
-  .docs-content :global(h3) {
-    font-size: 1.1875rem;
-    font-weight: 650;
-    margin-top: 2rem;
-    margin-bottom: 0.75rem;
-    color: var(--text);
-  }
+  .docs-content :global(h3) { font-size: 1.1875rem; font-weight: 650; margin-top: 2rem; margin-bottom: 0.75rem; color: var(--text); }
+  .docs-content :global(h4) { font-size: 1.0625rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--text); }
 
-  .docs-content :global(h4) {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    margin-top: 1.5rem;
-    margin-bottom: 0.5rem;
-    color: var(--text);
-  }
-
-  .docs-content :global(p) {
-    margin-bottom: 1.125rem;
-    color: var(--text-muted);
-    line-height: 1.75;
-    font-size: 0.96875rem;
-  }
-
+  .docs-content :global(p) { margin-bottom: 1.125rem; color: var(--text-muted); line-height: 1.78; font-size: 0.96875rem; }
   .docs-content :global(ul),
-  .docs-content :global(ol) {
-    margin-bottom: 1.125rem;
-    padding-left: 1.5rem;
-    color: var(--text-muted);
-  }
+  .docs-content :global(ol) { margin-bottom: 1.125rem; padding-left: 1.5rem; color: var(--text-muted); }
+  .docs-content :global(li::marker) { color: var(--accent); }
+  .docs-content :global(li) { margin-bottom: 0.375rem; line-height: 1.72; font-size: 0.96875rem; }
 
-  .docs-content :global(li::marker) {
-    color: var(--text-dim);
-  }
-
-  .docs-content :global(li) {
-    margin-bottom: 0.375rem;
-    line-height: 1.7;
-    font-size: 0.96875rem;
-  }
-
-  .docs-content :global(a) {
-    color: var(--accent);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
-    transition: color 0.2s;
-  }
-  .docs-content :global(a:hover) {
-    color: var(--accent-hover);
-    text-decoration: underline;
-  }
+  .docs-content :global(a) { color: var(--accent); text-underline-offset: 2px; transition: color 0.15s; }
+  .docs-content :global(a:hover) { color: var(--accent-hover); text-decoration: underline; }
 
   .docs-content :global(blockquote) {
     margin: 1.5rem 0;
@@ -270,91 +213,65 @@ const locale = currentPath.startsWith('/zh') ? 'zh' : 'en';
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     color: var(--text);
   }
-
-  .docs-content :global(blockquote p) {
-    margin-bottom: 0;
-  }
-
-  .docs-content :global(blockquote p:not(:last-child)) {
-    margin-bottom: 0.75rem;
-  }
-
-  .docs-content :global(.code-block) {
-    margin: 1.5rem 0;
-  }
+  .docs-content :global(blockquote p) { margin-bottom: 0; }
+  .docs-content :global(blockquote p:not(:last-child)) { margin-bottom: 0.75rem; }
 
   .docs-content :global(table) {
+    display: block;
     width: 100%;
+    max-width: 100%;
     border-collapse: collapse;
     margin: 1.5rem 0;
     font-size: 0.875rem;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    overflow-y: hidden;
     border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-xs);
   }
 
   .docs-content :global(th),
-  .docs-content :global(td) {
-    text-align: left;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .docs-content :global(th) {
-    font-weight: 600;
-    background: var(--bg-alt);
-    position: sticky;
-    top: 61px;
-    color: var(--text);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    font-size: 0.75rem;
-  }
-
-  .docs-content :global(tbody tr:hover td) {
-    background: var(--accent-subtle);
-  }
-
-  .docs-content :global(table.wide-table) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .docs-content :global(table.wide-table th),
-  .docs-content :global(table.wide-table td) {
-    padding: 0.625rem 0.75rem;
-  }
-
-  .docs-content :global(table.wide-table td code) {
-    white-space: normal;
-  }
-
-  .docs-content :global(table.wide-table th) {
-    position: static;
-  }
+  .docs-content :global(td) { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .docs-content :global(th) { font-weight: 600; background: var(--bg-alt); color: var(--text); font-size: 0.8125rem; }
+  .docs-content :global(tbody tr:last-child td) { border-bottom: none; }
+  .docs-content :global(tbody tr:hover td) { background: color-mix(in srgb, var(--accent-subtle) 40%, transparent); }
+  .docs-content :global(td code) { white-space: nowrap; }
+  .docs-content :global(table.wide-table) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .docs-content :global(table) { -webkit-overflow-scrolling: touch; }
+  .docs-content :global(table.wide-table td code) { white-space: normal; }
 
   @media (max-width: 860px) {
-    .docs-content :global(table) {
+    .docs-wrapper { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 2rem 1.25rem 4rem; }
+    .docs-sidebar { display: none; }
+
+    .docs-mobile-nav {
       display: block;
-      max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      overflow: hidden;
     }
-
-    .docs-content :global(th) {
-      position: static;
+    .docs-mobile-nav summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
     }
-  }
+    .docs-mobile-nav summary::-webkit-details-marker { display: none; }
+    .docs-mobile-nav[open] summary { border-bottom: 1px solid var(--border); }
+    .docs-mobile-nav[open] summary svg { transform: rotate(180deg); }
+    .mobile-nav-body { padding: 0.5rem 1rem 1rem; }
+    .mobile-nav-group + .mobile-nav-group { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.5rem; }
+    .mobile-nav-heading { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 0.25rem; }
+    .mobile-nav-body .sidebar-list a { min-height: 44px; }
 
-  .docs-content :global(pre) {
-    line-height: 1.7;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .docs-content :global(td code) {
-    white-space: nowrap;
+    .docs-content :global(h1) { font-size: 2rem; }
   }
 </style>

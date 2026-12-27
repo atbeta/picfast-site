@@ -12,6 +12,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
   port: 8080
   base_url: "http://localhost:8080"
   web_dir: ""
+  skins_dir: "data/skins"
   pprof_enabled: false
   metrics_addr: "127.0.0.1:9190"
 
@@ -89,6 +90,7 @@ app:
       <tr><td><code>port</code></td><td><code>PICFAST_SERVER_PORT</code></td><td>int</td><td>8080</td><td>监听端口</td></tr>
       <tr><td><code>base_url</code></td><td><code>PICFAST_SERVER_BASE_URL</code></td><td>string</td><td>http://localhost:8080</td><td>服务公开访问地址。验证邮件链接和 ShareX 配置依赖此值，必须设为实际访问域名。</td></tr>
       <tr><td><code>web_dir</code></td><td><code>PICFAST_SERVER_WEB_DIR</code></td><td>string</td><td>""</td><td>前端静态文件目录（可选；自动检测 <code>web-dist/</code> 和 <code>web/dist/</code>）</td></tr>
+      <tr><td><code>skins_dir</code></td><td><code>PICFAST_SERVER_SKINS_DIR</code></td><td>string</td><td>"data/skins"</td><td>已安装皮肤目录。Docker 默认为 <code>/app/data/skins</code>——请挂载持久化卷（<code>./data/skins</code>），避免重建容器时丢失已安装皮肤。</td></tr>
       <tr><td><code>pprof_enabled</code></td><td><code>PICFAST_SERVER_PPROF_ENABLED</code></td><td>bool</td><td>false</td><td>开启 Go pprof 端点（<code>/api/v1/admin/debug/pprof/*</code>，仅管理员可用）</td></tr>
       <tr><td><code>metrics_addr</code></td><td><code>PICFAST_SERVER_METRICS_ADDR</code></td><td>string</td><td>127.0.0.1:9190</td><td>Prometheus <code>/metrics</code> 端点的监听地址。请绑定到回环地址或保持在内部 Docker 网络，不要对外暴露。</td></tr>
     </tbody>
@@ -151,7 +153,7 @@ app:
       <tr><td><code>icp_link</code></td><td><code>PICFAST_APP_ICP_LINK</code></td><td>string</td><td>https://beian.miit.gov.cn/</td><td>ICP 备案链接地址</td></tr>
       <tr><td><code>psb_number</code></td><td><code>PICFAST_APP_PSB_NUMBER</code></td><td>string</td><td>""</td><td>公安备案号</td></tr>
       <tr><td><code>psb_link</code></td><td><code>PICFAST_APP_PSB_LINK</code></td><td>string</td><td>""</td><td>公安备案链接地址</td></tr>
-      <tr><td><code>theme_config</code></td><td><code>PICFAST_APP_THEME_CONFIG</code></td><td>json</td><td>"{}"</td><td>注入到站点 <code>&lt;style&gt;</code> 标签中的自定义 CSS：<code>&#123;"custom_css": "..."&#125;</code>。站点使用单一内置主题，需要细节定制时使用此字段。</td></tr>
+      <tr><td><code>theme_config</code></td><td><code>PICFAST_APP_THEME_CONFIG</code></td><td>json</td><td>"&#123;&#125;"</td><td>允许的字段：<code>custom_css</code>、<code>mode</code>（<code>light</code>/<code>dark</code>/<code>system</code>）、<code>accent_color</code>、<code>ambient_color</code>、<code>skin</code>（当前启用的皮肤 ID）。<code>custom_css</code> 只注入官方页面与默认皮肤，不注入第三方皮肤。</td></tr>
       <tr><td><code>analytics_provider</code></td><td><code>PICFAST_APP_ANALYTICS_PROVIDER</code></td><td>string</td><td>""</td><td>""（关闭）、<code>"plausible"</code>、<code>"umami"</code>、<code>"ga4"</code>、<code>"baidu"</code>、<code>"custom"</code></td></tr>
       <tr><td><code>analytics_config</code></td><td><code>PICFAST_APP_ANALYTICS_CONFIG</code></td><td>json</td><td>"{}"</td><td>各服务商的独立配置（详见「统计分析服务」章节）</td></tr>
     </tbody>

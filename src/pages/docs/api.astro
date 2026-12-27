@@ -55,7 +55,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/api/v1/users/me</code></td><td>JWT</td><td>Get current user profile</td></tr>
-      <tr><td>PUT</td><td><code>/api/v1/users/me</code></td><td>JWT</td><td>Update profile (name, password, settings)</td></tr>
+      <tr><td>PUT</td><td><code>/api/v1/users/me</code></td><td>JWT</td><td>Update profile (name, settings, password). Changing <code>password</code> requires <code>current_password</code> (403 otherwise; OAuth-only accounts with no password may set one directly). Changing password revokes refresh tokens and clears browser credential cookies — re-authentication is required.</td></tr>
     </tbody>
   </table>
 
@@ -74,9 +74,10 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td>POST</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>Upload an image (multipart)</td></tr>
-      <tr><td>GET</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>List your images (paginated, filterable by keyword, extension, date range, tag, album_id)</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>List your images (paginated via <code>page</code>/<code>page_size</code>; filter by <code>keyword</code>, <code>extension</code>, <code>permission</code> (1 public / 0 private), date range, <code>tag_ids</code>, <code>album_id</code>)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Get image details by key</td></tr>
-      <tr><td>PATCH</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Update image (album_id, permission)</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/public/images/&#123;key&#125;</code></td><td>Optional</td><td>Get image detail — public images for anyone, or your own private image when authenticated (owner-authorized). Unauthenticated private images return 404.</td></tr>
+      <tr><td>PATCH</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Update image (<code>permission</code>; <code>album_id</code>: omit to keep, <code>null</code> to remove from album, or a positive ID of your own album to move it — foreign album IDs return 400)</td></tr>
       <tr><td>DELETE</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Delete an image by key</td></tr>
     </tbody>
   </table>

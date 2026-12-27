@@ -5,7 +5,10 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 <DocsLayout title="Custom CSS" description="Use custom CSS to override PicFast's built-in theme with your own styles.">
   <h1>Custom CSS</h1>
   <p>
-    PicFast lets you inject custom CSS into the site via the <strong>Settings → Site Settings</strong> page in the admin panel. The CSS is saved and injected directly into a <code>&lt;style&gt;</code> tag on every page.
+    <code>custom_css</code> is edited under <strong>Admin → Site Info</strong> (<code>/admin/site</code> → Custom CSS) and is injected into a <code>&lt;style&gt;</code> tag on <strong>official pages and the default skin</strong>: <code>/settings/*</code>, <code>/admin/*</code>, and authentication pages such as <code>/login</code>. It is <strong>not</strong> injected into third-party skins.
+  </p>
+  <p>
+    Basic appearance controls — default color mode (<code>light</code>/<code>dark</code>/<code>system</code>), accent color, and ambient color — live under <strong>Admin → Appearance &amp; Skins</strong> (<code>/admin/appearance</code>). For full page-level styling or a completely different look, use <a href="/docs/skins">skins</a> instead of CSS overrides.
   </p>
 
   <h2>CSS Variables Reference</h2>
@@ -50,10 +53,8 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
         <tr><th>Selector</th><th>Scope</th><th>What it controls</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>.pf-public-glow</code></td><td>Public pages</td><td>Decorative background glow effect</td></tr>
+        <tr><td><code>.pf-public-glow</code></td><td>Auth pages</td><td>Decorative background glow effect</td></tr>
         <tr><td><code>.pf-site-logo</code></td><td>All pages</td><td>Site logo appearance (border-radius driven by <code>--pf-logo-radius</code>)</td></tr>
-        <tr><td><code>.pf-console-shell</code></td><td>Console layout</td><td>Main sidebar + content wrapper</td></tr>
-        <tr><td><code>.pf-console-content</code></td><td>Console layout</td><td>Main content area inside console</td></tr>
       </tbody>
     </table>
   </div>
@@ -81,9 +82,9 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   display: none;
 &#125;</code></pre>
 
-  <h3>Custom console sidebar background</h3>
-  <pre><code>.pf-console-shell &#123;
-  background: linear-gradient(180deg, oklch(0.2 0.01 260) 0%, oklch(0.13 0 0) 100%);
+  <h3>Make the logo circular on official pages</h3>
+  <pre><code>.pf-site-logo &#123;
+  border-radius: 50%;
 &#125;</code></pre>
 
   <h2>Live Playground</h2>
@@ -132,8 +133,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 Available selectors:
 - .pf-public-glow (background glow on public pages)
 - .pf-site-logo (the logo element)
-- .pf-console-shell (console sidebar + content wrapper)
-- .pf-console-content (console main content area)
+- Note: custom_css is applied on official pages (settings, admin, auth) and the default skin; do not target skins with custom selectors
 
 Available CSS variables (oklch colors):
 --background, --foreground, --card, --card-foreground, --primary, --primary-foreground,

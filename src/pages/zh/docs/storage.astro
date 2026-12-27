@@ -6,6 +6,11 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
   <h1>存储后端</h1>
   <p>PicFast 支持 6 种存储后端，均在管理后台的<strong>存储策略</strong>中配置。可创建多个策略并分配给不同用户分组。</p>
 
+  <h2>策略级命名与缩略图覆盖</h2>
+  <p>
+    存储策略可通过 <code>upload_settings</code> 选择覆盖分组级的路径/文件命名规则（<code>path_naming_rule</code>、<code>file_naming_rule</code>），或选择不存储缩略图（<code>disable_thumbnails</code>）。关闭存储缩略图后不会向存储写入缩略图，但 <code>/t/&lt;md5&gt;.png</code> 仍可在请求时按需实时渲染返回，维护巡检会将其记为跳过。默认 <code>&#123;&#125;</code> 继承分组规则，不影响已有策略。WebDAV 策略详情中还可以手动点击「测试连接」执行写入/读取/删除深度探测（不影响日常轻量健康检查）。
+  </p>
+
   <h2>本地</h2>
   <p>将文件存储于本地文件系统。最简单的方式，适合单机部署与开发环境。</p>
   <pre><code>&#123;

@@ -2,9 +2,58 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 ---
 
-<DocsLayout title="Upgrading" description="How to upgrade PicFast self-hosted instances across breaking versions.">
+<DocsLayout title="Upgrading" description="Upgrade PicFast instances: skins & four-zone UI notes, Docker volume checks, breaking API changes and rollback guidance.">
   <h1>Upgrading</h1>
-  <p>This page covers breaking changes between PicFast versions and how to migrate. Each section is self-contained — only read the one matching your current version.</p>
+  <p>This page covers breaking changes between PicFast versions and how to migrate safely. Start with the first section if you are upgrading to a recent <code>main</code> build / the skins release from v0.28 or older; sections below cover older transitions.</p>
+
+  <h2>Upgrading to the skins &amp; four-zone UI release (from v0.28.x or older)</h2>
+
+  <h3>1. Re-download Compose and persist the skins directory</h3>
+  <p>PicFast stores installed skins in <code>skins_dir</code> (default <code>data/skins</code>, Docker path <code>/app/data/skins</code>). Earlier Compose templates only mounted <code>uploads</code>, <code>thumbnails</code>, and <code>backups</code>, leaving <code>/app/data/skins</code> inside the ephemeral container layer — skins uploaded in the UI would be lost when recreating the container.</p>
+  <p>Pull the latest <code>docker/docker-compose.yml</code> and <code>.env</code> template, or add these entries manually:</p>
+  <pre><code># app service environment:
+PICFAST_SERVER_SKINS_DIR: /app/data/skins
+# app service volumes:
+- ./data/skins:/app/data/skins
+# init-permissions command must also create and chown /data/skins to 10001:10001</code></pre>
+
+  <h3>2. Database migration is automatic and non-destructive</h3>
+  <p>The only new migration is <code>038</code>, adding <code>strategies.upload_settings JSONB NOT NULL DEFAULT '&#123;&#125;'</code> for per-strategy naming and thumbnail opt-outs. PostgreSQL adds it instantly without rewriting the table, and <code>&#123;&#125;</code> means "inherit group rules" — existing strategies behave exactly as before. Down migration <code>038</code> drops the column cleanly.</p>
+
+  <h3>3. URLs change (legacy links 302 redirect)</h3>
+  <p>Skinnable experience pages and settings/admin pages now live on separate URLs. Legacy <code>/console/*</code> bookmarks get a server-side <strong>302 redirect</strong> (query strings preserved; 302 is deliberate so browsers do not cache redirects permanently). Image URLs (<code>/i/...</code>, <code>/t/...</code>) and OAuth provider callback URLs do not change.</p>
+  <table>
+    <thead><tr><th>Old URL</th><th>New URL</th></tr></thead>
+    <tbody>
+      <tr><td><code>/console/images</code> (or <code>/console</code>)</td><td><code>/gallery</code></td></tr>
+      <tr><td><code>/console/upload</code></td><td><code>/upload</code></td></tr>
+      <tr><td><code>/console/albums</code> / <code>/console/tags</code></td><td><code>/albums</code> / <code>/tags</code></td></tr>
+      <tr><td><code>/console/account</code>, <code>/console/api-tokens</code>, <code>/console/integrations</code>, <code>/console/webhooks</code></td><td><code>/settings/account</code>, <code>/settings/api-tokens</code>, <code>/settings/integrations</code>, <code>/settings/webhooks</code></td></tr>
+      <tr><td><code>/console/admin</code> (and subpages)</td><td><code>/admin</code> (and matching subpages; <code>/console/admin/appearance</code> opens the new Appearance &amp; Skins page)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4. Skins behavior to expect after pulling the image</h3>
+  <ul>
+    <li><strong>Default skin updates automatically</strong> with the new image. On first login you land on <code>/gallery</code> in the new Paper &amp; Frame default skin.</li>
+    <li><strong>Optional official skins are not preinstalled or auto-updated:</strong> once installed into <code>skins_dir</code>, they share the third-party lifecycle. Open <strong>Admin → Appearance &amp; Skins</strong> (<code>/admin/appearance</code>) to install <code>pop</code>, <code>muse</code>, <code>lumen</code>, <code>tint</code>, or click <strong>Update to v…</strong> on ones you already installed after an image update.</li>
+  </ul>
+
+  <h3>5. Breaking and security behavior changes</h3>
+  <ul>
+    <li><strong>BREAKING — password changes require <code>current_password</code>:</strong> <code>PUT /api/v1/users/me</code> with a <code>password</code> field without a matching <code>current_password</code> now returns <strong>403</strong> (OAuth-only accounts without a password can still set one directly). Password changes revoke all refresh tokens and clear browser credential cookies. Freezing a user or resetting their password from admin also revokes refresh tokens. Access tokens issued before revocation remain valid only until their <code>jwt.access_ttl</code> expiry (default 15 minutes).</li>
+    <li><strong><code>?token=</code> query authentication</strong> still works, but now increments a Prometheus metric and logs a rate-limited deprecation warning to help plan its future removal.</li>
+    <li><strong>SVG sandboxing:</strong> SVG responses add <code>Content-Security-Policy: sandbox allow-same-origin</code> (inline <code>&lt;img&gt;</code> embedding and direct viewing still render; scripts inside embedded SVG are disabled). No <code>Content-Disposition: attachment</code> was added.</li>
+    <li><strong>Webhook SSRF hardening:</strong> redirect targets and DNS rebinding are checked. <code>webhook.allow_private_urls</code> defaults to <code>false</code> (as before); webhooks that bounce from a public URL to a private/loopback address are blocked unless you explicitly enable <code>PICFAST_WEBHOOK_ALLOW_PRIVATE_URLS=true</code>.</li>
+  </ul>
+
+  <h3>6. Rollback to v0.28.0</h3>
+  <ul>
+    <li><strong>Database column:</strong> you can usually swap back to the <code>0.28.0</code> binary/image <em>without</em> running migration down — older SQL queries use explicit column lists and ignore <code>upload_settings</code>. Run <code>038</code> down only if you also want to discard strategy-level overrides.</li>
+    <li><strong><code>theme_config</code> whitelist (important):</strong> v0.28.0 only accepts <code>custom_css</code> in <code>theme_config</code>. If you saved a skin ID, <code>mode</code>, <code>accent_color</code>, or <code>ambient_color</code> in the new version, v0.28.0's admin settings save endpoint will reject <code>theme_config</code> with <code>400 theme_config contains unknown field</code> (front-end reading still works). Before rolling back, run this SQL in PostgreSQL (preserves your custom CSS):</li>
+  </ul>
+  <pre><code>UPDATE site_settings SET theme_config = jsonb_build_object('custom_css', COALESCE(theme_config-&gt;&gt;'custom_css', '')) WHERE id = 1;</code></pre>
+  <p>Existing logged-in sessions survive normal upgrades and binary rollbacks because the localStorage token keys (<code>token</code>, <code>refresh_token</code>) are unchanged (unless you changed passwords).</p>
 
   <h2>From 0.15.x to 0.16</h2>
   <p>

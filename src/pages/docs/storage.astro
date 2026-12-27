@@ -6,6 +6,11 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <h1>Storage Backends</h1>
   <p>PicFast supports 6 storage backends. Each is configured via the admin panel under <strong>Storage Strategies</strong>. You can create multiple strategies and assign them to different user groups.</p>
 
+  <h2>Per-strategy naming and thumbnails</h2>
+  <p>
+    A storage strategy can optionally override group-level naming rules and opt out of stored thumbnails via <code>upload_settings</code> (<code>path_naming_rule</code>, <code>file_naming_rule</code>, <code>disable_thumbnails</code>). When <code>disable_thumbnails</code> is enabled, thumbnails are not written into storage; <code>/t/&lt;md5&gt;.png</code> is still served by rendering on demand, and maintenance checks report thumbnails as skipped. The default <code>&#123;&#125;</code> inherits group settings, so existing strategies are unaffected. Also on each strategy edit page, <strong>Test connections</strong> runs a deep WebDAV write/read/delete probe (for WebDAV) in addition to the lightweight root health check.
+  </p>
+
   <h2>Local</h2>
   <p>Store files on the local filesystem. Simplest option — good for single-server deployments and development.</p>
   <pre><code>&#123;

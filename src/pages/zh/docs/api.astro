@@ -55,7 +55,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <thead><tr><th>方法</th><th>路径</th><th>认证</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/api/v1/users/me</code></td><td>JWT</td><td>获取当前用户信息</td></tr>
-      <tr><td>PUT</td><td><code>/api/v1/users/me</code></td><td>JWT</td><td>更新个人信息（名称、密码、设置）</td></tr>
+      <tr><td>PUT</td><td><code>/api/v1/users/me</code></td><td>JWT</td><td>更新个人信息（名称、设置或密码）。修改 <code>password</code> 时必须同时传 <code>current_password</code>（否则返回 403；原本无密码的纯 OAuth 账号可直接设置）。改密会吊销全部 refresh token 并清除浏览器登录 cookie，需重新登录。</td></tr>
     </tbody>
   </table>
 
@@ -74,9 +74,10 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <thead><tr><th>方法</th><th>路径</th><th>认证</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>POST</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>上传图片（multipart）</td></tr>
-      <tr><td>GET</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>分页查看图片列表（可按 keyword、extension、date_from/date_to、tag_ids、album_id 筛选）</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>分页查看图片列表（分页参数 <code>page</code>/<code>page_size</code>；可按 <code>keyword</code>、<code>extension</code>、<code>permission</code>（1 公开 / 0 私有）、日期范围、<code>tag_ids</code>、<code>album_id</code> 筛选）</td></tr>
       <tr><td>GET</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>按 key 获取图片详情</td></tr>
-      <tr><td>PATCH</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>更新图片（album_id、permission）</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/public/images/&#123;key&#125;</code></td><td>可选</td><td>获取图片详情——任何人可读公开图；带登录凭证时也可读本人的私有图（所有者鉴权）。匿名访问他人私有图返回 404。</td></tr>
+      <tr><td>PATCH</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>更新图片（<code>permission</code>；<code>album_id</code> 省略保持不变、传 <code>null</code> 移出相册、传本人相册正整数 ID 移入——非本人相册返回 400）</td></tr>
       <tr><td>DELETE</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>按 key 删除图片</td></tr>
     </tbody>
   </table>

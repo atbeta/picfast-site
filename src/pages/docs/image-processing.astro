@@ -124,11 +124,11 @@ https://picfast.example.com/i/abc123.jpg@w_300,h_200,q_60,f_webp</code></pre>
   <p>During upload, PicFast calculates a 64-bit Perceptual Hash (pHash) for supported image formats. Unlike cryptographic hashes (which change completely if a single pixel changes), pHash remains similar even if the image is resized, slightly cropped, or compressed. This data powers duplicate detection and visual similarity checks.</p>
 
   <h3>Tags</h3>
-  <p>Images can be organized with tags. Tags are per-image and managed through the image detail drawer or the <strong>Tags</strong> admin page. Available operations:</p>
+  <p>Images can be organized with per-user tags, managed on the member Tags page (<code>/tags</code>) or in the default skin's image detail drawer:</p>
   <ul>
-    <li>Create and delete tags from the admin Tags page</li>
-    <li>Add or remove tags on any image from the detail drawer</li>
-    <li>Filter images by tag in the image list</li>
+    <li>Create tags on the Tags page</li>
+    <li>Add or remove tags on your own images from the detail drawer</li>
+    <li>Filter the library by tag via URL (<code>?tag_ids=</code>) or list API</li>
     <li>Tag ownership and image visibility checks are enforced on all tag endpoints</li>
   </ul>
 

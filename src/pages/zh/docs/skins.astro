@@ -1,0 +1,189 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout title="皮肤与外观" description="PicFast 皮肤的安装、预览与制作：整页级实现、按路由回落与共享 skin-kit 运行时。">
+  <h1>皮肤与外观</h1>
+  <p>
+    PicFast 的皮肤是<strong>整页级独立实现</strong>，而不只是换一组 CSS 颜色变量。一个皮肤就是一个静态目录（或打包好的 <code>.zip</code>），包含自己的 HTML、CSS 和 JavaScript，并声明覆盖哪些页面路由。服务端对当前皮肤实现的路由返回该皮肤页面，<strong>未实现或不兼容的路由自动回落内置默认皮肤</strong>。
+  </p>
+  <p>
+    皮肤是<strong>站点级</strong>设置：站长在后台选一款生效，访客与成员看到同一款。所有皮肤共用服务端注入的运行时 <code>window.PicFastKit</code>（来自 <code>/_skin-kit/v1.js</code>），由它统一处理会话、上传、链接格式化与复制、接口请求、亮暗主题与多语言。
+  </p>
+
+  <h2>皮肤覆盖范围（以及永不覆盖的页面）</h2>
+  <p>界面划分为四个区域，只有体验类页面可皮肤化；设置、后台与登录认证页始终使用官方界面。</p>
+
+  <table>
+    <thead><tr><th>路由类型</th><th>URL</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>home</code></td><td><code>/</code></td><td>公开首页。默认皮肤：开启游客上传则展示上传页（否则引导登录），已登录用户进入 <code>/gallery</code>。</td></tr>
+      <tr><td><code>gallery</code></td><td><code>/gallery</code></td><td>成员图库（登录后落地页）。皮肤内用 <code>pf.session()</code> 检查登录态并引导未登录访客去登录。</td></tr>
+      <tr><td><code>upload</code></td><td><code>/upload</code></td><td>成员独立上传页（可选存储策略、相册与公开/私有权限）。</td></tr>
+      <tr><td><code>albums</code></td><td><code>/albums</code></td><td>成员相册管理。</td></tr>
+      <tr><td><code>tags</code></td><td><code>/tags</code></td><td>成员标签管理。</td></tr>
+      <tr><td><code>image</code></td><td><code>/images/&#123;key&#125;</code></td><td>图片详情/分享页。服务端注入 Open Graph 标签（公开图给缩略图；私有图绝不向无权限访问者泄露标题与直链）。</td></tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>永不皮肤化：</strong><code>/settings/*</code>（账号、改密码、两步验证、API 令牌、Webhooks、接入）、<code>/admin/*</code>（含外观与皮肤页）、<code>/login</code>、<code>/register</code>、<code>/forgot-password</code>、<code>/reset-password</code>、<code>/verify-email</code> 与 <code>/setup</code>。</li>
+    <li><strong>为什么设置和后台固定用官方界面：</strong>稳定可辨认的页面是防钓鱼锚点，也能保证第三方皮肤出问题时后台与设置依然可达、能一键恢复默认。官方壳同步站名、Logo、亮暗模式与强调色，并带有明显的「返回图库」入口（指回 <code>/gallery</code>）。</li>
+    <li><strong>不突兀的导航方式：</strong>皮肤主导航只放自己覆盖的路由；「设置」（<code>/settings/account</code>）和「管理后台」（<code>/admin</code>，仅管理员可见）统一放在右上角用户下拉菜单里，跨壳跳转项旁带 <code>↗</code> 标识。</li>
+    <li><strong>老书签不会失效：</strong>旧 <code>/console/*</code> 地址由服务端返回 <strong>302 跳转</strong>到新地址（保留查询参数）。图片直链（<code>/i/...</code>、<code>/t/...</code>）完全不变。</li>
+    <li><strong>用户菜单内容：</strong>已登录成员看到设置与退出登录；管理员额外看到管理后台。未登录访客看到登录（开启注册时附注册链接）。</li>
+  </ul>
+
+  <h2>默认皮肤与官方可选皮肤包</h2>
+  <p>
+    <strong>默认皮肤（<code>default</code> — Paper &amp; Frame 纸与裱框）</strong>随前端构建产物内置在 <code>&lt;webDir&gt;/skins/default/</code>，永远存在、不可删除、不可被 zip 覆盖，是所有皮肤的最终兜底。它包含装裱网格/紧凑缩略/列表三档视图、公开/私有可见性筛选、相册与标签 URL 筛选、详情抽屉标签增删、键盘快捷键（<code>/</code> 聚焦搜索、左右方向键切图、<code>Esc</code> 关闭），以及触屏设备常显的卡片操作按钮。
+  </p>
+  <p>
+    其余四套官方皮肤包<strong>不预置在站点里</strong>，在「外观与皮肤」页的「官方皮肤包」区域按需下载或一键安装。四套官方包均<strong>完整实现全部 6 个皮肤路由</strong>：
+  </p>
+
+  <table>
+    <thead><tr><th>皮肤包</th><th>ID</th><th>风格定位</th><th>招牌机制</th></tr></thead>
+    <tbody>
+      <tr><td>Pop（气泡）</td><td><code>pop</code></td><td>贴纸波普 — 糖果色、粗墨线、贴纸卡片</td><td>贴纸墙图库、悬停一键复制、轻松活泼的上传反馈</td></tr>
+      <tr><td>Muse（缪斯）</td><td><code>muse</code></td><td>暗夜美术馆 — 曜石暖黑底、香槟金细线、衬线展签</td><td>默认以暗夜展廊打开，一键切换昼间展厅（用户显式本地亮暗偏好优先）</td></tr>
+      <tr><td>Lumen（观片台）</td><td><code>lumen</code></td><td>精密观片台 — 仪器网格、等宽参数信息</td><td>键盘优先浏览、命令面板与多档密度切换</td></tr>
+      <tr><td>Tint（染色）</td><td><code>tint</code></td><td>取色彩玻 — 深靛玻璃面板与宝石色块</td><td>从照片提取主色，实时染亮卡片色边与空间强调色</td></tr>
+    </tbody>
+  </table>
+
+  <h2>安装、预览、启用与更新</h2>
+  <p>全部操作都在官方后台页面完成：<strong>管理后台 → 外观与皮肤</strong>（<code>/admin/appearance</code>）。</p>
+
+  <h3>安装</h3>
+  <ul>
+    <li><strong>官方包快速安装 / 下载：</strong>点击「快速安装」把服务端打包好的官方 zip 装进 <code>skins_dir</code>，或点「下载 zip」（<code>/official-skins/&lt;id&gt;.zip</code>）。</li>
+    <li><strong>第三方 zip 上传：</strong>选择包含 <code>skin.yaml</code> 的 <code>.zip</code> 上传。对应接口：<code>POST /api/v1/admin/skins/install</code>（multipart 字段名 <code>file</code>）。</li>
+    <li><strong>服务器目录安装：</strong>把皮肤文件夹复制或软链到 <code>skins_dir</code>（默认 <code>data/skins</code>；Docker 中为 <code>/app/data/skins</code>）下并刷新后台页。目录名必须与清单里的 <code>id</code> 一致。</li>
+    <li><strong>官方包与第三方包同生命周期：</strong>装进 <code>skins_dir</code> 后，官方包与第三方皮肤完全一样——可卸载，也能通过上传新版 zip 或点击「重新安装」更新。</li>
+  </ul>
+
+  <h3>不影响访客地预览</h3>
+  <p>
+    点击卡片上的「预览首页 / 预览图库」，或在管理员登录状态下访问 <code>/?preview_skin=&lt;id&gt;</code>（或 <code>/gallery?preview_skin=&lt;id&gt;</code>）。服务端会写入一个 <strong>30 分钟有效的 HttpOnly 预览 cookie（<code>pf_preview_skin</code>）</strong>，之后你在预览皮肤里点击内部链接跳转（比如从首页点进图库）也会继续保持预览，不需要 URL 一直带参数。页面底部会出现浮条显示当前预览皮肤并带 <strong>Exit preview</strong> 链接（访问 <code>?preview_skin=</code> 同样可退出）。非管理员即使伪造参数或 cookie 也会被服务端忽略。
+  </p>
+
+  <h3>启用、更新与救命开关</h3>
+  <ul>
+    <li>点击「启用」即可设置 <code>theme_config.skin</code>。未实现的路由自动回落默认皮肤。</li>
+    <li><strong>升级 Docker 镜像 / 服务端之后：</strong>内置 <code>default</code> 默认皮肤随构建产物自动更新；已经安装到 <code>skins_dir</code> 的可选官方包不会被静默覆盖——当「官方皮肤包」区域显示有新版本时，点击<strong>「更新到 v…」</strong>即可更新。</li>
+    <li><strong>Docker 持久化：</strong>新版 Compose 已挂载 <code>./data/skins:/app/data/skins</code> 并设置 <code>PICFAST_SERVER_SKINS_DIR=/app/data/skins</code>。如果你沿用的是旧版自定义 Compose 文件，请补上这个卷挂载，否则重建容器会丢失界面上传安装的皮肤。</li>
+    <li><strong>救命开关：</strong>随时到 <code>/admin/appearance</code> 点击<strong>「恢复默认皮肤」</strong>。<code>/admin</code> 与 <code>/settings</code> 永远不会被第三方皮肤接管；卸载正在使用的皮肤也会自动切回 <code>default</code>。</li>
+  </ul>
+
+  <h2>包目录结构与 skin.yaml</h2>
+  <pre><code>my-skin/
+├── skin.yaml
+├── index.html
+├── style.css
+├── app.js
+└── preview.jpg</code></pre>
+
+  <pre><code>id: my-skin
+name: 我的皮肤
+description: 显示在后台卡片上的一句话说明。
+version: 1.0.0
+author: you
+homepage: https://github.com/you/my-skin
+min_skin_api: 1
+max_skin_api: 1
+entry: index.html
+capabilities: [guest-upload, member-upload, library-write]
+preview: preview.jpg
+routes: [home, gallery, upload]</code></pre>
+
+  <ul>
+    <li><strong><code>id</code>（必填）：</strong>需匹配 <code>^[a-z0-9][a-z0-9-]&#123;0,63&#125;$</code>。<code>default</code> 为保留 ID，zip 上传会被直接拒绝。</li>
+    <li><strong><code>routes</code>（必填）：</strong><code>home</code>、<code>gallery</code>、<code>upload</code>、<code>albums</code>、<code>tags</code>、<code>image</code> 的非空子集。多个路由共用同一个 <code>entry</code> HTML 壳，皮肤 JS 读取 <code>pf.boot.route</code> 渲染对应页面。</li>
+    <li><strong><code>min_skin_api</code> / <code>max_skin_api</code>：</strong>skin API 版本兼容区间，当前服务端提供版本 <code>1</code>。不兼容的皮肤自动回落默认并在后台标记「版本不兼容」。</li>
+    <li><strong><code>entry</code>（可选）：</strong>默认 <code>index.html</code>，只能是皮肤根目录下的单个 <code>.html</code> 文件名。</li>
+    <li><strong><code>capabilities</code>（可选）：</strong>向站长如实展示写能力范围：<code>guest-upload</code>（匿名上传）、<code>member-upload</code>（成员上传）、<code>library-write</code>（删除或修改图片、相册、标签）。仅作告知展示，请如实声明。</li>
+    <li><strong><code>preview</code>（可选）：</strong>皮肤根目录下的 <code>.jpg</code>/.jpeg/.png/.webp/.svg 文件名；一旦声明，文件必须真实存在。</li>
+    <li><strong>严格字段校验：</strong>未知字段或字段拼写错误会直接报错并指出问题字段；<code>name</code> 缺省取 <code>id</code>。</li>
+  </ul>
+
+  <p><strong>服务端强制 zip 安全限制：</strong><code>skin.yaml</code> 在 zip 根目录或直接一层文件夹内；拒绝软链接、路径穿越（<code>../</code>）、反斜杠路径、点文件/点目录（如 <code>.DS_Store</code>）；条目数 ≤500，解压后总大小 ≤100 MB，单文件 ≤50 MB，上传 zip ≤120 MB，<code>skin.yaml</code> ≤64 KB。先解压到临时目录校验通过后再原子替换目标目录。</p>
+
+  <h2>运行时注入、CSP 与样式规则</h2>
+  <p>服务端会在皮肤脚本执行前，按顺序往 <code>&lt;head&gt;</code> 注入：</p>
+  <ol>
+    <li><code>&lt;base href="/skins/&lt;id&gt;/"&gt;</code></li>
+    <li><code>window.__PF_BOOT__ = &#123;...&#125;</code>（站点配置快照，直接作为 <code>pf.boot</code> 可用，无需额外请求也不闪烁）</li>
+    <li><code>&lt;script src="/_skin-kit/v1.js"&gt;&lt;/script&gt;</code>（同步加载，先定义好 <code>window.PicFastKit</code>）</li>
+  </ol>
+
+  <ul>
+    <li><strong>不要自己写 <code>&lt;base&gt;</code> 标签</strong>（会覆盖服务端注入的标签，导致相对资源 404），<strong>也不要重复引入 <code>/_skin-kit/v1.js</code></strong>（重复执行会重置 kit 状态与订阅），直接用 <code>window.PicFastKit</code> 即可。</li>
+    <li><strong>静态资源用相对路径</strong>（<code>href="style.css"</code>、<code>src="app.js"</code>、字体放本地目录）。<strong>页面跳转链接一律用根绝对路径</strong>（如 <code>href="/gallery"</code>，不要写 <code>./gallery</code>——会被 <code>&lt;base&gt;</code> 解析到 <code>/skins/&lt;id&gt;/</code> 下）。</li>
+    <li><strong>第三方皮肤不要引用根路径 <code>/assets/...</code></strong>（那是官方 SPA 的构建目录）。用 Vite 构建时设 <code>base: './'</code>，并把构建产物放进皮肤包内。</li>
+    <li><strong>CSP 不会为皮肤放宽：</strong>不能引外链脚本、样式或字体（打包进本地——不能用 unpkg/jsdelivr/Google Fonts）；HTML 内联事件属性如 <code>onclick="..."</code> 被 CSP 禁止（请在 JS 里用 <code>addEventListener</code> 或 DOM 属性绑定）；只能请求本站接口（<code>connect-src 'self'</code>）。</li>
+    <li><strong><code>custom_css</code> 作用域：</strong>只注入官方页面与默认皮肤，<strong>不注入第三方皮肤</strong>。第三方皮肤如需站点强调色可读 <code>pf.boot.accent_color</code> 用 JS 设 CSS 变量。</li>
+    <li><strong>成员页面的登录守卫：</strong>服务端对 <code>/gallery</code> 等 URL 的 HTML 也会响应匿名请求——皮肤 JS 应检查 <code>pf.session()</code>，未登录时跳 <code>/login?next=/gallery</code>。登录成功后会安全回跳到本站的 <code>next</code> 地址。</li>
+  </ul>
+
+  <h3>PicFastKit v1 能力速览</h3>
+  <ul>
+    <li><code>pf.api(path, opts)</code> —— 带会话的请求封装（访问 <code>/api/v1</code>，解包 <code>data</code>，401 共享刷新重试）；<code>pf.session(force?)</code> / <code>pf.refreshSession()</code> / <code>pf.logout()</code>。</li>
+    <li><code>pf.upload(files, opts)</code> —— 并发上传队列：进度、重试、<code>handle.add()</code> 追加，以及 <code>handle.cancel(id?)</code> 取消全部或单条（被取消项状态为 <code>cancelled</code>、不重试，并通过 <code>err.cancelled === true</code> 回调 <code>onFileError</code>）。登录成员走 <code>/images</code>，匿名访客走 <code>/upload</code>。</li>
+    <li>资源封装：<code>pf.images.list/get/publicGet/update/remove/batchRemove</code>、<code>pf.albums.list/create/update/remove</code>、<code>pf.tags.list/create/forImage/addToImage/removeFromImage</code>、<code>pf.strategies.list()</code>。</li>
+    <li><code>pf.link(img, format?)</code>、<code>pf.copy(img, format?)</code>、<code>pf.copyText(text)</code> —— 支持 <code>url</code>、<code>markdown</code>、<code>html</code>、<code>bbcode</code> 或含 <code>&#123;url&#125;</code>、<code>&#123;name&#125;</code> 的自定义模板。</li>
+    <li>亮暗与多语言：<code>pf.theme()</code>、<code>pf.setTheme(mode)</code>、<code>pf.onThemeChange(cb)</code>；<code>pf.locale()</code>、<code>pf.setLocale(lng)</code>、<code>pf.onLocaleChange(cb)</code>、<code>pf.messages(dict)</code>。</li>
+  </ul>
+  <p>逐字段完整参考见主仓库 <a href="https://github.com/atbeta/picfast/blob/main/docs/skins.md" target="_blank" rel="noopener">docs/skins.md</a>。</p>
+
+  <h2>借助 AI 制作自己的皮肤（推荐流程）</h2>
+  <p>
+    皮肤就是纯 HTML/CSS/JS 加一个定义清楚的 kit 契约，非常适合交给 AI 编码助手来写。每个正在运行的 PicFast 实例都提供与当前版本严格一致的机器可读契约文件：
+  </p>
+
+  <table>
+    <thead><tr><th>实例上的地址</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>/_skin-kit/SKILL.md</code></td><td>完整的 Agent Skills 技能文件（规则、boot 字段、kit API、真实接口返回结构、安装自测闭环）</td></tr>
+      <tr><td><code>/_skin-kit/contract.json</code></td><td>机器可读的路由枚举、capabilities、CSP 约束、boot 字段说明与 kit 方法签名</td></tr>
+      <tr><td><code>/_skin-kit/skin.schema.json</code></td><td><code>skin.yaml</code> 的 JSON Schema（Draft 2020-12）</td></tr>
+      <tr><td><code>/_skin-kit/v1.js</code></td><td>你的皮肤实际会运行的 kit 源码</td></tr>
+    </tbody>
+  </table>
+
+  <p>与 AI 助手配合的实用循环：</p>
+  <ol>
+    <li>把 <code>https://&lt;你的站点&gt;/_skin-kit/SKILL.md</code> 的链接交给 AI 编码助手（或把仓库内 <code>internal/skin/authoring/SKILL.md</code> 放进它的 skills 目录），用自然语言描述你想要的视觉风格和感觉。</li>
+    <li>让 AI 用内置参考模板打底（<code>picfast skin init my-skin --id my-skin</code> 生成完整 6 路由骨架）再做定制。</li>
+    <li>本地跑校验，把报错修到退出码为 0 后打包：</li>
+  </ol>
+  <pre><code># 用 PicFast 二进制（权威校验器，flag 写在目录前后都可以）
+picfast skin validate ./my-skin --json
+picfast skin pack ./my-skin -o my-skin.zip
+
+# 或者用 Node 18+ 零依赖脚本（不需要 PicFast 二进制）
+node scripts/skin-tool.mjs validate ./my-skin --json
+node scripts/skin-tool.mjs pack ./my-skin -o my-skin.zip</code></pre>
+  <p><code>scripts/skin-tool.mjs</code> 位于主仓库 <a href="https://github.com/atbeta/picfast/blob/main/scripts/skin-tool.mjs" target="_blank" rel="noopener">scripts/skin-tool.mjs</a>，也可以单独下载这一个文件使用。</p>
+
+  <p>
+    体检脚本除了检查清单字段与 zip 限制，还会专门抓 AI 写皮肤最容易踩的坑：外链脚本/样式/字体、内联 <code>onclick</code> 属性、自定义 <code>&lt;base&gt;</code> 标签、根路径 <code>/assets/</code> 误引、重复加载 kit、相对页面链接、跨域 <code>fetch</code> 请求，并给出文件名、行号与具体修复建议（加 <code>--json</code> 输出结构化 JSON 方便 AI 自动循环修）。<code>pack</code> 会自动剔除点文件，有错误时拒绝打包。
+  </p>
+  <p>
+    然后把 zip 上传到 <code>/admin/appearance</code>，先点「预览」查看效果——不用立刻对访客生效就能反复打磨。本地高频迭代时也可以直接把目录软链到 <code>skins_dir</code> 下：HTML 壳是 <code>no-store</code>、静态资源是 <code>no-cache</code>，改完刷新浏览器即可。
+  </p>
+  <ul>
+    <li><a href="https://github.com/atbeta/picfast/tree/main/internal/skin/starter" target="_blank" rel="noopener">Starter 参考模板源码</a> —— 干净的 6 路由标准实现</li>
+    <li><a href="https://github.com/atbeta/picfast/blob/main/docs/skin-design-guide.md" target="_blank" rel="noopener">皮肤设计定位指南</a> —— 官方皮肤的差异化方法与新皮肤上线质量清单</li>
+  </ul>
+
+  <h2>安全模型：安装前请知悉</h2>
+  <blockquote>
+    <p>皮肤是<strong>完全信任的同源代码</strong>（与 WordPress 主题同一模型）。访客一旦加载某款皮肤，其 JS 就在你的 PicFast 域名下运行，可以读取 localStorage 中的 token，并以当前登录用户（包括管理员）的身份调用任意接口。把 <code>/settings</code>、<code>/admin</code> 和 <code>/login</code> 保留为官方界面提供的是可辨认的防钓鱼锚点，<strong>不能</strong>阻止皮肤脚本本身。</p>
+  </blockquote>
+  <ul>
+    <li>只安装可信来源的皮肤，留意卡片上的 <code>capabilities</code> 写能力标签。</li>
+    <li>皮肤<strong>永不自动更新</strong>，PicFast 也不会从远程 URL 静默拉取皮肤代码。每一次 zip 安装或升级都必须站长手动触发。</li>
+    <li><code>default</code> 不可覆盖、不可删除，始终留有干净可用的恢复后路。</li>
+  </ul>
+</DocsLayout>

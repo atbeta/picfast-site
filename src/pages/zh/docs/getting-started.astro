@@ -8,8 +8,8 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     PicFast 提供生产可用的 Docker Compose 文件，无需克隆仓库。下载文件、编辑几个变量，即可上线。
   </p>
   <p>
-    <strong>从 0.15 或更早版本升级？</strong>
-    请先看 <a href="/zh/docs/upgrading">升级指南</a>（主题系统重构、custom_css 迁移等 breaking change），再拉新镜像。
+    <strong>升级已有实例？</strong>
+    拉取新镜像前请先阅读<a href="/zh/docs/upgrading">升级指南</a>，了解路由重定向（<code>/console/*</code> 到新分区）、Docker 皮肤目录持久化与改密码接口的破坏性变更。
   </p>
 
   <h2>1. 下载 Compose 文件</h2>
@@ -36,7 +36,7 @@ PICFAST_APP_ADMIN_PASSWORD=your-admin-password</code></pre>
   <h2>3. 启动</h2>
   <pre><code>docker compose up -d</code></pre>
   <p>同时启动 PostgreSQL 和 PicFast。打开 <code>http://localhost:18080</code>，跟随引导向导创建管理员账号。</p>
-  <p>数据存储在当前目录下：<code>./data/postgres</code>、<code>./data/uploads</code>、<code>./data/thumbnails</code>。</p>
+  <p>数据存储在当前目录下：<code>./data/postgres</code>、<code>./data/uploads</code>、<code>./data/thumbnails</code> 与 <code>./data/skins</code>（已安装皮肤，升级时请确保其持久化挂载）。</p>
 
   <h2>4. 上传第一张图片</h2>
   <p>登录 Web UI 拖拽文件上传，或通过 API：</p>
@@ -50,6 +50,7 @@ PICFAST_APP_ADMIN_PASSWORD=your-admin-password</code></pre>
 
   <h2>下一步</h2>
   <ul>
+    <li><a href="/zh/docs/skins">皮肤与外观指南 &rarr;</a></li>
     <li><a href="/zh/docs/configuration">完整配置参考 &rarr;</a></li>
     <li><a href="/zh/docs/storage">配置云存储后端 &rarr;</a></li>
     <li><a href="/zh/docs/api">API 文档 &rarr;</a></li>

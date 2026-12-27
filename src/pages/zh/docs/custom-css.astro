@@ -5,7 +5,10 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 <DocsLayout title="自定义 CSS" description="通过自定义 CSS 覆盖 PicFast 内置主题，打造专属视觉风格。">
   <h1>自定义 CSS</h1>
   <p>
-    在管理面板的 <strong>设置 → 站点设置</strong> 页面中可以注入自定义 CSS。保存后会原样注入到站点每个页面的 <code>&lt;style&gt;</code> 标签中。
+    <code>custom_css</code> 在<strong>管理后台 → 站点信息</strong>（<code>/admin/site</code> → Custom CSS）中编辑，注入到<strong>官方界面与默认皮肤</strong>（<code>/settings/*</code>、<code>/admin/*</code>，以及 <code>/login</code> 等登录认证页）的 <code>&lt;style&gt;</code> 标签中，<strong>不会注入第三方皮肤</strong>。
+  </p>
+  <p>
+    默认亮暗模式、强调色与环境色染色等基础外观项在<strong>管理后台 → 外观与皮肤</strong>（<code>/admin/appearance</code>）设置。如果希望整体换一种页面风格，建议使用 <a href="/zh/docs/skins">皮肤体系</a>，而不是堆叠 CSS 覆盖。
   </p>
 
   <h2>CSS 变量参考</h2>
@@ -52,8 +55,6 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
       <tbody>
         <tr><td><code>.pf-public-glow</code></td><td>公共页面</td><td>装饰性背景光晕效果</td></tr>
         <tr><td><code>.pf-site-logo</code></td><td>所有页面</td><td>站点 Logo 外观（圆角由 <code>--pf-logo-radius</code> 驱动）</td></tr>
-        <tr><td><code>.pf-console-shell</code></td><td>控制台布局</td><td>侧边栏 + 内容区包裹容器</td></tr>
-        <tr><td><code>.pf-console-content</code></td><td>控制台布局</td><td>控制台主内容区</td></tr>
       </tbody>
     </table>
   </div>
@@ -81,9 +82,9 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
   display: none;
 &#125;</code></pre>
 
-  <h3>自定义控制台侧边栏背景</h3>
-  <pre><code>.pf-console-shell &#123;
-  background: linear-gradient(180deg, oklch(0.2 0.01 260) 0%, oklch(0.13 0 0) 100%);
+  <h3>让官方界面 Logo 变成圆形</h3>
+  <pre><code>.pf-site-logo &#123;
+  border-radius: 50%;
 &#125;</code></pre>
 
   <h2>在线演练场</h2>
@@ -132,8 +133,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 可覆盖的选择器：
 - .pf-public-glow（公共页面的背景光晕）
 - .pf-site-logo（Logo 元素）
-- .pf-console-shell（控制台侧边栏 + 内容区包裹层）
-- .pf-console-content（控制台主内容区）
+- 注意：custom_css 只作用于官方页面（设置、后台、认证页）与默认皮肤，请勿针对第三方皮肤写选择器
 
 可用的 CSS 变量（使用 oklch 色彩空间）：
 --background、--foreground、--card、--card-foreground、--primary、--primary-foreground、

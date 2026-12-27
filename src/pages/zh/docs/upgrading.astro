@@ -4,7 +4,56 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 
 <DocsLayout title="升级指南" description="PicFast 自托管实例跨版本升级时的迁移说明。">
   <h1>升级指南</h1>
-  <p>本页记录 PicFast 各版本之间的 breaking change 与迁移方法。每一节独立，只看对应你当前版本的那一节即可。</p>
+  <p>本页汇总跨版本的破坏性变更与安全升级步骤。如果你要从 v0.28 或更早版本升级到带有皮肤体系的新版本，直接看第一节；下方保留更早版本的历史迁移说明。</p>
+
+  <h2>升级到皮肤体系与四区界面版本（从 v0.28.x 或更早版本）</h2>
+
+  <h3>1. 重新获取 Compose 文件并持久化皮肤目录</h3>
+  <p>已安装的皮肤保存在 <code>skins_dir</code>（默认 <code>data/skins</code>，Docker 内为 <code>/app/data/skins</code>）。旧版 Compose 只挂载了 <code>uploads</code>、<code>thumbnails</code>、<code>backups</code>，没挂 <code>/app/data/skins</code>——界面上传安装的皮肤存在容器临时可写层里，重建容器就会丢失。</p>
+  <p>请下载最新的 <code>docker/docker-compose.yml</code> 和 <code>.env</code> 模板，或手动补上以下配置：</p>
+  <pre><code># app 服务 environment 增加：
+PICFAST_SERVER_SKINS_DIR: /app/data/skins
+# app 服务 volumes 增加：
+- ./data/skins:/app/data/skins
+# init-permissions 命令需同时 mkdir 并把 /data/skins chown 给 10001:10001</code></pre>
+
+  <h3>2. 数据库迁移自动且无损</h3>
+  <p>唯一的新迁移是 <code>038</code>，为 <code>strategies</code> 增加 <code>upload_settings JSONB NOT NULL DEFAULT '&#123;&#125;'</code>（用于策略级命名规则与缩略图开关覆盖）。PostgreSQL 无需重写表即可完成，默认 <code>&#123;&#125;</code> 表示“继承分组配置”，已有策略行为不变。也有对应的 down 迁移可删除该列。</p>
+
+  <h3>3. URL 结构调整（老链接自动 302 跳转）</h3>
+  <p>体验页面与设置/后台页面使用新的独立路径。旧 <code>/console/*</code> 书签由服务端做 <strong>302 临时跳转</strong>（保留查询参数；刻意用 302 避免浏览器永久缓存，便于回退）。图片直链（<code>/i/...</code>、<code>/t/...</code>）与 OAuth 回调地址完全不变。</p>
+  <table>
+    <thead><tr><th>旧地址</th><th>新地址</th></tr></thead>
+    <tbody>
+      <tr><td><code>/console/images</code>（或 <code>/console</code>）</td><td><code>/gallery</code></td></tr>
+      <tr><td><code>/console/upload</code></td><td><code>/upload</code></td></tr>
+      <tr><td><code>/console/albums</code> / <code>/console/tags</code></td><td><code>/albums</code> / <code>/tags</code></td></tr>
+      <tr><td><code>/console/account</code>、<code>/console/api-tokens</code>、<code>/console/integrations</code>、<code>/console/webhooks</code></td><td><code>/settings/account</code>、<code>/settings/api-tokens</code>、<code>/settings/integrations</code>、<code>/settings/webhooks</code></td></tr>
+      <tr><td><code>/console/admin</code> 及其子页</td><td><code>/admin</code> 及对应子页（<code>/console/admin/appearance</code> 直达新的外观与皮肤页）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4. 升级镜像后的皮肤更新规则</h3>
+  <ul>
+    <li><strong>默认皮肤随镜像自动更新</strong>为新版「纸与裱框」。首次登录后默认落在 <code>/gallery</code>。</li>
+    <li><strong>官方可选皮肤不预置、不静默更新：</strong>一旦装进 <code>skins_dir</code> 就与第三方皮肤同生命周期。请到<strong>管理后台 → 外观与皮肤</strong>（<code>/admin/appearance</code>）安装 <code>pop</code>、<code>muse</code>、<code>lumen</code>、<code>tint</code>；镜像升级后已安装的官方包需点一次<strong>「更新到 v…」</strong>才会刷新文件。</li>
+  </ul>
+
+  <h3>5. 破坏性与安全行为变更</h3>
+  <ul>
+    <li><strong>破坏性变更 —— 改密码必须验证当前密码：</strong><code>PUT /api/v1/users/me</code> 只要带 <code>password</code> 字段就必须带正确的 <code>current_password</code>，否则返回 <strong>403</strong>（原本无密码的纯 OAuth 账号首次设密码除外）。改密会吊销所有 refresh token 并清除浏览器登录 cookie；管理员冻结用户或重置密码也会吊销 refresh token。此前已签发的 access token 最长活到 <code>jwt.access_ttl</code>（默认 15 分钟）自然过期。</li>
+    <li><strong>URL 中 <code>?token=</code> 传参</strong>仍然可用，但会增加 Prometheus 指标计数并打印限流弃用警告日志（为以后移除收集数据）。</li>
+    <li><strong>SVG 沙箱保护：</strong>SVG 响应新增 <code>Content-Security-Policy: sandbox allow-same-origin</code>（普通 <code>&lt;img&gt;</code> 嵌入与直接查看渲染不变，仅禁用 SVG 内部脚本执行；没有改成附件下载）。</li>
+    <li><strong>Webhook 防 SSRF 收紧：</strong>新增重定向目标与 DNS rebinding 校验。<code>webhook.allow_private_urls</code> 默认仍为 <code>false</code>（与旧版一致）；如果之前配置了公网 URL 再 302 跳内网 IP 的地址，升级后会被拦截——确有内网需求可显式开启 <code>PICFAST_WEBHOOK_ALLOW_PRIVATE_URLS=true</code>。</li>
+  </ul>
+
+  <h3>6. 回退到 v0.28.0</h3>
+  <ul>
+    <li><strong>数据库列：</strong>通常可以直接换回 <code>0.28.0</code> 二进制/镜像而<strong>不需要</strong>跑 down 迁移——旧版 SQL 使用显式列清单，会自动忽略多出的 <code>upload_settings</code> 列。只有同时想丢弃策略级覆盖配置时才需执行 <code>038</code> down。</li>
+    <li><strong><code>theme_config</code> 字段白名单（重点注意）：</strong>v0.28.0 只接受 <code>custom_css</code> 键。如果在新版保存过皮肤 ID、<code>mode</code>、<code>accent_color</code> 或 <code>ambient_color</code>，回退到 v0.28.0 后旧后台<strong>保存</strong>设置会报 <code>400 theme_config contains unknown field</code>（前台读取不受影响）。回退前先在 PostgreSQL 执行下面这条 SQL（保留自定义 CSS）：</li>
+  </ul>
+  <pre><code>UPDATE site_settings SET theme_config = jsonb_build_object('custom_css', COALESCE(theme_config-&gt;&gt;'custom_css', '')) WHERE id = 1;</code></pre>
+  <p>只要没有改过密码，正常升级或直接回退二进制都不会踢掉已登录用户——localStorage 的令牌键名（<code>token</code>、<code>refresh_token</code>）保持兼容。</p>
 
   <h2>从 0.15.x 升级到 0.16</h2>
   <p>v0.16 把主题系统收敛成单一内置主题。6 套预设、token 调色板、JSON 主题包导入导出、用户级 <code>theme_override</code> 全部移除。</p>
