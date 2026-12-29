@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
-import { homeContent, REPO_URL, DEMO_URL, SKIN_GUIDE_URL, type Locale } from '../data/home';
+import { homeContent, REPO_URL, DEMO_URL, THEMES_URL, type Locale } from '../data/home';
 import '../styles/home.css';
 
 interface Props {
@@ -11,133 +11,115 @@ interface Props {
 const { locale } = Astro.props;
 const c = homeContent[locale];
 const docs = locale === 'zh' ? '/zh/docs' : '/docs';
-
-const terminalHtml = c.hero.terminalCode
-  .split('\n')
-  .map((line) => (line.startsWith('$ ') ? `<span class="prompt">$</span>${line.slice(1)}` : line))
-  .join('\n');
 ---
 
 <BaseLayout title={c.meta.title} description={c.meta.description} lang={locale === 'zh' ? 'zh-CN' : 'en'}>
   <div class="home" data-locale={locale}>
     <section class="hero">
-      <div class="hero-glow" aria-hidden="true">
-        <span class="glow-a"></span>
-        <span class="glow-b"></span>
-      </div>
-      <div class="container hero-inner">
-        <div class="hero-badge">
-          <Icon name="check" size={14} />
-          {c.hero.badge}
-        </div>
-        <h1>{c.hero.titleA}<br /><span class="hero-title-accent">{c.hero.titleB}</span></h1>
-        <p class="hero-sub" set:html={c.hero.sub} />
-        <div class="hero-code">
-          <div class="code-label">
-            <span class="dot red"></span>
-            <span class="dot yellow"></span>
-            <span class="dot green"></span>
-            <span class="code-filename">{c.hero.terminalTitle}</span>
-            <button type="button" class="hero-copy" data-copy-label={c.hero.copyLabel} data-copied-label={c.hero.copiedLabel} aria-label={c.hero.copyLabel}>
-              <Icon name="copy" size={16} />
-            </button>
+      <div class="container hero-grid">
+        <div class="hero-copy-block">
+          <div class="hero-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            {c.hero.badge}
           </div>
-          <pre><code set:html={terminalHtml} /></pre>
-        </div>
-        <div class="hero-actions">
-          <a href={`${docs}/getting-started`} class="btn btn-primary">{c.hero.primaryCta}</a>
-          <a href={REPO_URL} class="btn btn-secondary" target="_blank" rel="noopener">
-            <Icon name="github" size={16} />
-            {c.hero.githubCta}
-          </a>
-          <a href={DEMO_URL} class="btn btn-secondary" target="_blank" rel="noopener">
-            <Icon name="external" size={15} />
+          <h1>{c.hero.titleA}<br /><span>{c.hero.titleB}</span></h1>
+          <p class="hero-sub" set:html={c.hero.sub} />
+          <div class="hero-actions">
+            <a href={`${docs}/getting-started`} class="btn btn-primary">
+              {c.hero.primaryCta}
+              <Icon name="arrow" size={16} />
+            </a>
+            <a href={THEMES_URL} class="btn btn-secondary" target="_blank" rel="noopener">
+              {c.skins.docsCta}
+              <Icon name="external" size={15} />
+            </a>
+            <a href={REPO_URL} class="btn btn-quiet" target="_blank" rel="noopener">
+              <Icon name="github" size={17} />
+              {c.hero.githubCta}
+            </a>
+          </div>
+          <a href={DEMO_URL} class="hero-demo" target="_blank" rel="noopener">
             {c.hero.demoCta}
+            <Icon name="external" size={13} />
           </a>
+          <dl class="hero-stats">
+            {c.hero.stats.map((stat) => (
+              <div>
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
+
+        <figure class="hero-shot">
+          <div class="shot-bar">
+            <span class="window-dot" aria-hidden="true"></span>
+            <span class="window-dot" aria-hidden="true"></span>
+            <span class="window-dot" aria-hidden="true"></span>
+            <span class="shot-address">picfast.local/gallery</span>
+          </div>
+          <img
+            src={locale === 'zh' ? '/images/skins/default-zh.jpg' : '/images/skins/default-en.jpg'}
+            width="1920"
+            height="1200"
+            alt={c.hero.screenAlt}
+            loading="eager"
+            decoding="async"
+          />
+          <figcaption>
+            <span class="hero-shot-indicator" aria-hidden="true"></span>
+            Paper &amp; Frame
+            <span>Default theme</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
     <section id="skins" class="skins-showcase">
       <div class="container">
-        <div class="section-head skins-head">
-          <span class="section-eyebrow">{c.skins.eyebrow}</span>
-          <h2 class="section-title">{c.skins.heading}</h2>
-          <p class="section-sub">{c.skins.sub}</p>
-        </div>
-
-        <div class="skin-viewer" id="skin-viewer">
-          <div class="skin-tabs" role="tablist" aria-label={c.skins.tabsLabel}>
-            {c.skins.items.map((s, i) => (
-              <button
-                type="button"
-                role="tab"
-                id={`skin-tab-${s.id}`}
-                aria-controls="skin-stage"
-                aria-selected={i === 0 ? 'true' : 'false'}
-                tabindex={i === 0 ? 0 : -1}
-                class:list={['skin-tab', { active: i === 0 }]}
-                data-skin-id={s.id}
-                data-img={s.img}
-                data-name={s.name}
-                data-tag={s.tag}
-                data-body={s.body}
-              >
-                <span class={`skin-swatch swatch-${s.id}`} aria-hidden="true"></span>
-                {s.name}
-              </button>
-            ))}
+        <div class="section-head section-head-split">
+          <div>
+            <span class="section-eyebrow">{c.skins.eyebrow}</span>
+            <h2 class="section-title">{c.skins.heading}</h2>
+            <p class="section-sub">{c.skins.sub}</p>
           </div>
-
-          <figure class="skin-stage" id="skin-stage" role="tabpanel" aria-labelledby="skin-tab-default">
-            <div class="shot-bar">
-              <span class="dot red" aria-hidden="true"></span>
-              <span class="dot yellow" aria-hidden="true"></span>
-              <span class="dot green" aria-hidden="true"></span>
-              <span class="shot-url" id="skin-stage-tag">{c.skins.items[0].tag}</span>
-            </div>
-            <a href={c.skins.items[0].img} target="_blank" rel="noopener" id="skin-stage-link" aria-label={c.skins.items[0].alt}>
-              <img
-                id="skin-stage-img"
-                src={c.skins.items[0].img}
-                width="1920"
-                height="1200"
-                alt={c.skins.items[0].alt}
-                loading="eager"
-                decoding="async"
-              />
-            </a>
-            <figcaption class="skin-stage-caption">
-              <strong id="skin-stage-name">{c.skins.items[0].name}</strong>
-              <p id="skin-stage-body">{c.skins.items[0].body}</p>
-            </figcaption>
-          </figure>
+          <a href={THEMES_URL} target="_blank" rel="noopener" class="section-link">
+            themes.picfast.dev
+            <Icon name="external" size={15} />
+          </a>
         </div>
 
         <div class="skin-cards">
-          {c.skins.items.map((s) => (
-            <article class="skin-card">
+          {c.skins.items.map((skin) => (
+            <a class="skin-card" href={`${THEMES_URL}/skins/${skin.id}/`} target="_blank" rel="noopener">
               <div class="skin-card-thumb">
-                <img src={s.img} alt={s.alt} width="480" height="300" loading="lazy" decoding="async" />
+                <img src={skin.img} alt={skin.alt} width="640" height="400" loading="lazy" decoding="async" />
               </div>
               <div class="skin-card-body">
-                <h3>{s.name}</h3>
-                <span class="skin-card-tag">{s.tag}</span>
-                <p>{s.body}</p>
+                <div class="skin-card-heading">
+                  <h3>{skin.name}</h3>
+                  <Icon name="arrow" size={15} />
+                </div>
+                <span class="skin-card-tag">{skin.tag}</span>
+                <p>{skin.body}</p>
               </div>
-            </article>
+            </a>
           ))}
         </div>
 
         <div class="skins-cta-row">
-          <a href={`${docs}/skins`} class="btn btn-primary">
-            {c.skins.docsCta}
-            <Icon name="arrow" size={16} />
-          </a>
-          <a href={SKIN_GUIDE_URL} target="_blank" rel="noopener" class="btn btn-secondary">
-            {c.skins.guideCta}
-            <Icon name="external" size={15} />
-          </a>
+          <p>{c.skins.installNote}</p>
+          <div>
+            <a href={THEMES_URL} class="btn btn-primary" target="_blank" rel="noopener">
+              {c.skins.docsCta}
+              <Icon name="arrow" size={16} />
+            </a>
+            <a href={`${docs}/skins`} class="btn btn-secondary">
+              {c.skins.guideCta}
+              <Icon name="external" size={15} />
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -145,18 +127,19 @@ const terminalHtml = c.hero.terminalCode
     <section id="features" class="features">
       <div class="container">
         <div class="section-head">
+          <span class="section-eyebrow">{locale === 'zh' ? '完整能力' : 'Core platform'}</span>
           <h2 class="section-title">{c.features.heading}</h2>
           <p class="section-sub">{c.features.sub}</p>
         </div>
         <div class="features-grid">
-          {c.features.items.map((f, i) => (
-            <div class={`feature-card tone-${i % 3}`}>
+          {c.features.items.map((feature) => (
+            <article class="feature-card">
               <div class="feature-icon">
-                <Icon name={f.icon} size={22} />
+                <Icon name={feature.icon} size={21} />
               </div>
-              <h3 set:html={f.title} />
-              <p set:html={f.body} />
-            </div>
+              <h3 set:html={feature.title} />
+              <p set:html={feature.body} />
+            </article>
           ))}
         </div>
       </div>
@@ -165,20 +148,19 @@ const terminalHtml = c.hero.terminalCode
     <section id="comparison" class="comparison">
       <div class="container">
         <div class="section-head">
+          <span class="section-eyebrow">{locale === 'zh' ? '方案对比' : 'Compare'}</span>
           <h2 class="section-title">{c.comparison.heading}</h2>
         </div>
         <div class="table-wrapper">
           <table>
             <thead>
-              <tr>
-                {c.comparison.headers.map((h) => <th>{h}</th>)}
-              </tr>
+              <tr>{c.comparison.headers.map((heading) => <th>{heading}</th>)}</tr>
             </thead>
             <tbody>
               {c.comparison.rows.map((row) => (
                 <tr>
-                  {row.map((cell, i) => (
-                    <td>{i === row.length - 1 ? <strong>{cell}</strong> : cell}</td>
+                  {row.map((cell, index) => (
+                    <td>{index === row.length - 1 ? <strong>{cell}</strong> : cell}</td>
                   ))}
                 </tr>
               ))}
@@ -190,88 +172,27 @@ const terminalHtml = c.hero.terminalCode
 
     <section id="quick-start" class="quick-start">
       <div class="container">
-        <div class="section-head">
-          <h2 class="section-title">{c.quickStart.heading}</h2>
+        <div class="section-head section-head-split">
+          <div>
+            <span class="section-eyebrow">{locale === 'zh' ? '几分钟上线' : 'Up and running'}</span>
+            <h2 class="section-title">{c.quickStart.heading}</h2>
+          </div>
+          <a href={`${docs}/getting-started`} class="section-link">
+            {c.quickStart.cta}
+            <Icon name="arrow" size={15} />
+          </a>
         </div>
         <div class="quick-start-grid">
-          {c.quickStart.steps.map((s) => (
-            <div class="qs-step">
-              <div class="qs-num">{s.num}</div>
-              <h3>{s.title}</h3>
-              <p set:html={s.body} />
-              {s.code && (
-                <pre class="qs-code"><code>{s.code}</code></pre>
-              )}
-            </div>
+          {c.quickStart.steps.map((step) => (
+            <article class="qs-step">
+              <div class="qs-num">{step.num}</div>
+              <h3>{step.title}</h3>
+              <p set:html={step.body} />
+              {step.code && <pre class="qs-code"><code>{step.code}</code></pre>}
+            </article>
           ))}
         </div>
-        <p class="qs-cta">
-          <a href={`${docs}/getting-started`} class="btn btn-primary">
-            {c.quickStart.cta}
-            <Icon name="arrow" size={16} />
-          </a>
-        </p>
       </div>
     </section>
   </div>
 </BaseLayout>
-
-<script is:inline>
-  (function() {
-    document.querySelectorAll('.hero-copy').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var code = btn.closest('.hero-code');
-        var pre = code && code.querySelector('pre');
-        if (!pre) return;
-        var done = function() {
-          btn.classList.add('copied');
-          setTimeout(function() { btn.classList.remove('copied'); }, 2000);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(pre.textContent || '').then(done, function() {});
-        }
-      });
-    });
-
-    var viewer = document.getElementById('skin-viewer');
-    if (!viewer) return;
-    var tabs = Array.prototype.slice.call(viewer.querySelectorAll('.skin-tab'));
-    var img = document.getElementById('skin-stage-img');
-    var link = document.getElementById('skin-stage-link');
-    var nameEl = document.getElementById('skin-stage-name');
-    var tagEl = document.getElementById('skin-stage-tag');
-    var bodyEl = document.getElementById('skin-stage-body');
-    var stage = document.getElementById('skin-stage');
-    if (!img || !link || !nameEl || !tagEl || !bodyEl || !stage) return;
-
-    function activate(tab, focusTab) {
-      tabs.forEach(function(t) {
-        var on = t === tab;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.setAttribute('tabindex', on ? '0' : '-1');
-      });
-      stage.setAttribute('aria-labelledby', tab.id);
-      img.src = tab.getAttribute('data-img') || img.src;
-      img.alt = tab.getAttribute('data-name') || '';
-      link.href = img.src;
-      link.setAttribute('aria-label', tab.getAttribute('data-name') || '');
-      nameEl.textContent = tab.getAttribute('data-name') || '';
-      tagEl.textContent = tab.getAttribute('data-tag') || '';
-      bodyEl.textContent = tab.getAttribute('data-body') || '';
-      if (focusTab) tab.focus();
-    }
-
-    tabs.forEach(function(tab, idx) {
-      tab.addEventListener('click', function() { activate(tab, false); });
-      tab.addEventListener('keydown', function(e) {
-        var next = null;
-        if (e.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
-        else if (e.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
-        else if (e.key === 'Home') next = tabs[0];
-        else if (e.key === 'End') next = tabs[tabs.length - 1];
-        if (next) { e.preventDefault(); activate(next, true); }
-      });
-    });
-  })();
-</script>

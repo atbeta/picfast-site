@@ -10,19 +10,17 @@ export interface HomeContent {
     primaryCta: string;
     githubCta: string;
     demoCta: string;
-    terminalTitle: string;
-    terminalCode: string;
-    copyLabel: string;
-    copiedLabel: string;
+    screenAlt: string;
+    stats: { value: string; label: string }[];
   };
   skins: {
     eyebrow: string;
     heading: string;
     sub: string;
-    tabsLabel: string;
     items: { id: string; name: string; tag: string; body: string; img: string; alt: string }[];
     docsCta: string;
     guideCta: string;
+    installNote: string;
   };
   features: {
     heading: string;
@@ -43,20 +41,7 @@ export interface HomeContent {
 
 export const REPO_URL = 'https://github.com/atbeta/picfast';
 export const DEMO_URL = 'https://demo.picfast.dev';
-export const SKIN_GUIDE_URL = 'https://github.com/atbeta/picfast/blob/main/docs/skins.md';
-
-const TERMINAL_CODE = `$ docker network create picfast-net
-$ docker run -d --name picfast-db --network picfast-net \\
-    -e POSTGRES_PASSWORD=devonly \\
-    -v picfast-pgdata:/var/lib/postgresql/data \\
-    postgres:16-alpine
-$ docker run -d --name picfast --network picfast-net -p 18080:8080 \\
-    -e PICFAST_DATABASE_URL='postgres://postgres:devonly@picfast-db:5432/postgres?sslmode=disable' \\
-    -e PICFAST_JWT_SECRET='change-me-in-production' \\
-    -e PICFAST_SERVER_BASE_URL='http://localhost:18080' \\
-    -v picfast-uploads:/app/data/uploads \\
-    -v picfast-thumbnails:/app/data/thumbnails \\
-    xbeta/picfast:latest`;
+export const THEMES_URL = 'https://themes.picfast.dev';
 
 const DOWNLOAD_CODE = `mkdir picfast && cd picfast
 wget https://raw.githubusercontent.com/atbeta/picfast/main/docker/docker-compose.yml
@@ -77,67 +62,93 @@ export const homeContent: Record<Locale, HomeContent> = {
         'PicFast is a self-hosted image hosting app with installable site skins, six storage backends, API-first OpenAPI docs, MCP for AI agents, and ShareX support.',
     },
     hero: {
-      badge: 'Open Source · GNU GPL v3 · Skins & AI-ready',
-      titleA: 'Self-hosted image hosting,',
-      titleB: 'with its own point of view.',
-      sub: 'Upload by drag, paste, or API. ShareX, MCP for AI agents, and six storage backends work out of the box — and site skins let the whole public face look like yours.',
-      primaryCta: 'Get Started',
-      githubCta: 'View on GitHub',
-      demoCta: 'Live Demo',
-      terminalTitle: 'terminal',
-      terminalCode: TERMINAL_CODE,
-      copyLabel: 'Copy commands',
-      copiedLabel: 'Copied',
+      badge: 'Open source · Self-hosted · GPL-3.0',
+      titleA: 'Image hosting,',
+      titleB: 'on your own terms.',
+      sub: 'A complete image hosting platform for uploads, storage, sharing, and automation — with a theme system that makes the public experience truly yours.',
+      primaryCta: 'Get started',
+      githubCta: 'GitHub',
+      demoCta: 'Try the live demo',
+      screenAlt: 'PicFast member gallery using the Paper & Frame default theme',
+      stats: [
+        { value: '6', label: 'storage backends' },
+        { value: '8', label: 'curated themes' },
+        { value: '1', label: 'Docker command' },
+      ],
     },
     skins: {
-      eyebrow: 'Skins & Appearance',
-      heading: 'Five ways your library can look. One platform underneath.',
-      sub: 'A skin in PicFast is a full page implementation, not just a CSS palette. Switch between these real screenshots — all taken from the current interface.',
-      tabsLabel: 'Preview a skin',
+      eyebrow: 'PicFast Themes',
+      heading: 'One platform. Eight distinct points of view.',
+      sub: 'Every theme is a complete page implementation with light and dark modes. Browse the collection, preview the details, and install directly from the admin console.',
       items: [
         {
-          id: 'default',
-          name: 'Paper & Frame',
-          tag: 'Built-in default · Warm paper',
-          body: 'Warm paper tones and framed cards. Framed, compact, or list views, public/private filters, tag management in the detail drawer, and batch link copy.',
-          img: '/images/skins/default-en.jpg',
-          alt: 'Paper & Frame default skin — member library',
+          id: 'bureau',
+          name: 'Bureau',
+          tag: 'Business · Formal',
+          body: 'Structured navigation and disciplined project views for professional delivery.',
+          img: '/images/themes/bureau.jpg',
+          alt: 'Bureau business theme preview',
         },
         {
-          id: 'pop',
-          name: 'Pop',
-          tag: 'Official package · Sticker pop',
-          body: 'Candy pastels, bold ink outlines, and sticker cards. A playful take on uploads, library browsing, albums, and tags.',
-          img: '/images/skins/pop-en.jpg',
-          alt: 'Pop official skin — sticker gallery',
-        },
-        {
-          id: 'muse',
-          name: 'Muse',
-          tag: 'Official package · Night museum',
-          body: 'Obsidian velvet, champagne-gold rules, and serif plates. Opens in dark exhibition mode by default; light gallery is one click away.',
-          img: '/images/skins/muse-en.jpg',
-          alt: 'Muse official skin — dark museum gallery',
+          id: 'editorial',
+          name: 'Editorial',
+          tag: 'Magazine · Modern',
+          body: 'Confident typography and modernist compositions for visual stories.',
+          img: '/images/themes/editorial.jpg',
+          alt: 'Editorial magazine theme preview',
         },
         {
           id: 'lumen',
           name: 'Lumen',
-          tag: 'Official package · Optical bench',
-          body: 'Instrument grid, monospace dimensions, keyboard shortcuts, and three density views built for fast, high-volume browsing.',
-          img: '/images/skins/lumen-en.jpg',
-          alt: 'Lumen official skin — light table workbench',
+          tag: 'Workbench · Precise',
+          body: 'An optical bench with dense metadata and efficient keyboard navigation.',
+          img: '/images/themes/lumen.jpg',
+          alt: 'Lumen optical workbench theme preview',
+        },
+        {
+          id: 'mono',
+          name: 'Mono',
+          tag: 'Monochrome · Quiet',
+          body: 'Restrained black and white for focused photographic portfolios.',
+          img: '/images/themes/mono.jpg',
+          alt: 'Mono photographic portfolio theme preview',
+        },
+        {
+          id: 'muse',
+          name: 'Muse',
+          tag: 'Gallery · Atmospheric',
+          body: 'A cinematic exhibition space with curated collections and warm detail.',
+          img: '/images/themes/muse.jpg',
+          alt: 'Muse gallery theme preview',
+        },
+        {
+          id: 'pixel',
+          name: 'Pixel',
+          tag: 'Playful · Arcade',
+          body: 'An 8-bit arcade library with pixel previews and crisp interactions.',
+          img: '/images/themes/pixel.jpg',
+          alt: 'Pixel arcade theme preview',
+        },
+        {
+          id: 'pop',
+          name: 'Pop',
+          tag: 'Playful · Sticker wall',
+          body: 'Candy colors, bold outlines, and an upbeat take on image management.',
+          img: '/images/themes/pop.jpg',
+          alt: 'Pop sticker wall theme preview',
         },
         {
           id: 'tint',
           name: 'Tint',
-          tag: 'Official package · Stained glass',
-          body: 'Extracts dominant colors from your photos to tint card borders and ambient room color, across all six skin routes.',
-          img: '/images/skins/tint-en.jpg',
-          alt: 'Tint official skin — color-tinted glass wall',
+          tag: 'Adaptive · Colorful',
+          body: 'Image colors become part of the interface through tinted cards and light.',
+          img: '/images/themes/tint.jpg',
+          alt: 'Tint adaptive color theme preview',
         },
       ],
-      docsCta: 'Skins & installation guide',
-      guideCta: 'Build your own skin (docs)',
+      docsCta: 'Explore themes',
+      guideCta: 'Build your own theme',
+      installNote: 'Curated, versioned packages with SHA-256 verification. Remote and local ZIP installation are both supported.',
     },
     features: {
       heading: 'Everything you need, one command away',
@@ -223,67 +234,93 @@ export const homeContent: Record<Locale, HomeContent> = {
         'PicFast 是开源自托管图床应用，支持站点级皮肤安装与 AI 辅助创作皮肤，内置 6 种存储后端、OpenAPI、MCP 与 ShareX 接入。',
     },
     hero: {
-      badge: '开源 · GNU GPL v3 · 支持皮肤与 AI 创作',
-      titleA: '自托管图床，',
-      titleB: '也该有自己的样子。',
-      sub: '拖拽、粘贴或 API 上传，原生支持 ShareX、MCP（AI Agent）与 6 种存储后端；整页级皮肤让站点门面按你的想法呈现。',
+      badge: '开源 · 自托管 · GPL-3.0',
+      titleA: '图片由你托管，',
+      titleB: '界面也由你定义。',
+      sub: '从上传、存储、分享到自动化，一套完整的图床平台；再通过整页级主题，把公开站点变成真正属于你的作品。',
       primaryCta: '快速开始',
       githubCta: 'GitHub',
-      demoCta: '在线演示',
-      terminalTitle: 'terminal',
-      terminalCode: TERMINAL_CODE,
-      copyLabel: '复制命令',
-      copiedLabel: '已复制',
+      demoCta: '体验在线演示',
+      screenAlt: '使用纸与裱框默认主题的 PicFast 成员图库',
+      stats: [
+        { value: '6', label: '种存储后端' },
+        { value: '8', label: '套精选主题' },
+        { value: '1', label: '条 Docker 命令部署' },
+      ],
     },
     skins: {
-      eyebrow: '皮肤与外观',
-      heading: '五种截然不同的门面，同一套稳定底座',
-      sub: 'PicFast 的皮肤是完整的页面实现，而不只是换一组颜色变量。下面全部是真实界面截图，点击标签即可切换预览。',
-      tabsLabel: '切换皮肤预览',
+      eyebrow: 'PicFast 主题站',
+      heading: '同一套底座，八种截然不同的表达',
+      sub: '每套主题都是完整的页面实现，支持亮色与暗色模式。在主题站查看细节，再回到管理后台一键安装。',
       items: [
         {
-          id: 'default',
-          name: 'Paper & Frame · 纸与裱框',
-          tag: '内置默认 · 暖纸日常',
-          body: '暖纸色底与裱框卡片。支持装裱网格、紧凑缩略、列表三档视图，公开/私有筛选，详情抽屉标签管理，批量复制链接。',
-          img: '/images/skins/default-zh.jpg',
-          alt: '默认皮肤纸与裱框 — 成员图库',
+          id: 'bureau',
+          name: 'Bureau',
+          tag: '商务 · 正式',
+          body: '清晰的导航与严谨的项目视图，面向专业交付与客户协作。',
+          img: '/images/themes/bureau.jpg',
+          alt: 'Bureau 商务主题预览',
         },
         {
-          id: 'pop',
-          name: 'Pop · 气泡',
-          tag: '官方皮肤包 · 贴纸波普',
-          body: '糖果色底、粗墨线与贴纸卡片，把上传、图库、相册和标签页变成轻松有趣的贴纸墙。',
-          img: '/images/skins/pop-zh.jpg',
-          alt: 'Pop 官方皮肤 — 贴纸墙图库',
-        },
-        {
-          id: 'muse',
-          name: 'Muse · 缪斯',
-          tag: '官方皮肤包 · 暗夜美术馆',
-          body: '曜石暖黑、香槟金细线与衬线展签。默认以暗夜展廊呈现，也可一键切换昼间浅色展厅。',
-          img: '/images/skins/muse-zh.jpg',
-          alt: 'Muse 官方皮肤 — 暗夜美术馆',
+          id: 'editorial',
+          name: 'Editorial',
+          tag: '杂志 · 现代',
+          body: '自信的文字排版与现代主义构图，为视觉叙事而生。',
+          img: '/images/themes/editorial.jpg',
+          alt: 'Editorial 杂志主题预览',
         },
         {
           id: 'lumen',
-          name: 'Lumen · 观片台',
-          tag: '官方皮肤包 · 精密仪器',
-          body: '仪器网格、等宽尺寸信息与键盘快捷键浏览，配合多档密度切换，面向高频查看与整理。',
-          img: '/images/skins/lumen-zh.jpg',
-          alt: 'Lumen 官方皮肤 — 观片台工作台',
+          name: 'Lumen',
+          tag: '工作台 · 精密',
+          body: '观片台式布局、密集元数据与高效的键盘浏览体验。',
+          img: '/images/themes/lumen.jpg',
+          alt: 'Lumen 观片台主题预览',
+        },
+        {
+          id: 'mono',
+          name: 'Mono',
+          tag: '黑白 · 克制',
+          body: '安静的黑白表达，让摄影作品集回归画面本身。',
+          img: '/images/themes/mono.jpg',
+          alt: 'Mono 摄影作品集主题预览',
+        },
+        {
+          id: 'muse',
+          name: 'Muse',
+          tag: '展廊 · 氛围',
+          body: '具有电影感的展览空间，以专题策展和温暖细节呈现作品。',
+          img: '/images/themes/muse.jpg',
+          alt: 'Muse 展廊主题预览',
+        },
+        {
+          id: 'pixel',
+          name: 'Pixel',
+          tag: '趣味 · 街机',
+          body: '8-bit 街机图库，像素化预览与清脆利落的交互反馈。',
+          img: '/images/themes/pixel.jpg',
+          alt: 'Pixel 街机主题预览',
+        },
+        {
+          id: 'pop',
+          name: 'Pop',
+          tag: '趣味 · 贴纸墙',
+          body: '糖果色、粗描边与贴纸卡片，让图片管理轻松活泼。',
+          img: '/images/themes/pop.jpg',
+          alt: 'Pop 贴纸墙主题预览',
         },
         {
           id: 'tint',
-          name: 'Tint · 染色',
-          tag: '官方皮肤包 · 取色彩玻',
-          body: '从每张照片提取主色，实时染亮卡片色边与空间强调色，完整覆盖全部 6 个皮肤路由。',
-          img: '/images/skins/tint-zh.jpg',
-          alt: 'Tint 官方皮肤 — 取色玻璃展墙',
+          name: 'Tint',
+          tag: '自适应 · 色彩',
+          body: '从图片提取色彩，让卡片边框与环境光成为作品的一部分。',
+          img: '/images/themes/tint.jpg',
+          alt: 'Tint 自适应色彩主题预览',
         },
       ],
-      docsCta: '皮肤安装与管理指南',
-      guideCta: '制作自己的皮肤（文档）',
+      docsCta: '探索全部主题',
+      guideCta: '制作自己的主题',
+      installNote: '精选包均带版本与 SHA-256 校验，支持从主题站远程安装，也支持上传本地 ZIP。',
     },
     features: {
       heading: '功能完备，部署极简',

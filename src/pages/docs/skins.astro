@@ -34,21 +34,25 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <li><strong>Account menu:</strong> logged-in members get Settings and Sign out; admins also get Admin Console. Guests get Login (and Register when registration is enabled).</li>
   </ul>
 
-  <h2>Default skin and official packages</h2>
+  <h2>Default skin and the theme catalog</h2>
   <p>
     <strong>Default (<code>default</code> — Paper &amp; Frame)</strong> ships inside the frontend build at <code>&lt;webDir&gt;/skins/default/</code>. It always exists, cannot be deleted or overwritten by a zip upload, and is the final fallback for every skin. It includes three library view modes (Framed grid, Compact tiles, List view), public/private visibility filtering, album/tag URL filters, tag add/remove in the detail drawer, keyboard shortcuts (<code>/</code> to search, arrow keys to browse, <code>Esc</code> to close), and touch-visible card actions.
   </p>
   <p>
-    The other four official packages are <strong>not preinstalled</strong>. They appear in a dedicated "Official Skin Packages" section on the Appearance &amp; Skins page and can be installed or downloaded as zip archives. All four implement <strong>all six skin routes</strong>:
+    The curated catalog at <a href="https://themes.picfast.dev" target="_blank" rel="noopener">themes.picfast.dev</a> currently contains <strong>eight themes</strong>. Each package is versioned, implements <strong>all six skin routes</strong>, and supports light and dark modes. The same catalog is available inside <strong>Admin Console → Appearance &amp; Skins</strong> for direct installation.
   </p>
 
   <table>
-    <thead><tr><th>Package</th><th>ID</th><th>Style</th><th>Signature behavior</th></tr></thead>
+    <thead><tr><th>Theme</th><th>ID</th><th>Style</th><th>Signature behavior</th></tr></thead>
     <tbody>
-      <tr><td>Pop (气泡)</td><td><code>pop</code></td><td>Sticker pop — candy pastels, thick outlines, playful cards</td><td>Sticker-wall gallery with hover copy and cheerful upload feedback</td></tr>
-      <tr><td>Muse (缪斯)</td><td><code>muse</code></td><td>Night museum — obsidian background, champagne gold rules, serif headings</td><td>Opens in dark exhibition mode by default; one-click light gallery mode (respects explicit local preference)</td></tr>
+      <tr><td>Bureau</td><td><code>bureau</code></td><td>Formal business and client delivery</td><td>Structured project library and disciplined operational details</td></tr>
+      <tr><td>Editorial</td><td><code>editorial</code></td><td>Modern visual journalism</td><td>Magazine typography and modernist compositions</td></tr>
       <tr><td>Lumen (观片台)</td><td><code>lumen</code></td><td>Precision optical bench — instrument grid, monospace metadata</td><td>Keyboard-first browsing, command palette, and multiple density views</td></tr>
-      <tr><td>Tint (染色)</td><td><code>tint</code></td><td>Stained glass — deep indigo glass panes and jewel accents</td><td>Extracts dominant colors from photos to color card borders and ambient accent color</td></tr>
+      <tr><td>Mono</td><td><code>mono</code></td><td>Quiet monochrome photography</td><td>Restrained portfolio presentation in black and white</td></tr>
+      <tr><td>Muse (缪斯)</td><td><code>muse</code></td><td>Atmospheric gallery and curated exhibitions</td><td>Cinematic exhibition spaces with light and dark modes</td></tr>
+      <tr><td>Pixel</td><td><code>pixel</code></td><td>8-bit arcade library</td><td>Pixelated previews and crisp arcade-inspired interactions</td></tr>
+      <tr><td>Pop (气泡)</td><td><code>pop</code></td><td>Sticker pop — candy pastels, thick outlines, playful cards</td><td>Sticker-wall gallery with hover copy and cheerful upload feedback</td></tr>
+      <tr><td>Tint (染色)</td><td><code>tint</code></td><td>Adaptive color and stained glass</td><td>Extracts dominant colors from photos to color card borders and ambient accent color</td></tr>
     </tbody>
   </table>
 
@@ -57,10 +61,10 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
   <h3>Install</h3>
   <ul>
-    <li><strong>Official quick install / download:</strong> click Quick install on an official package card (server installs its packaged zip into <code>skins_dir</code>), or download the zip with Download zip (<code>/official-skins/&lt;id&gt;.zip</code>).</li>
-    <li><strong>Third-party zip upload:</strong> choose a <code>.zip</code> containing <code>skin.yaml</code> and click install. Equivalent API call: <code>POST /api/v1/admin/skins/install</code> (multipart field <code>file</code>).</li>
+    <li><strong>Remote catalog install:</strong> browse or search the curated catalog in Appearance &amp; Skins, then click Install. PicFast downloads the selected version from <code>themes.picfast.dev</code>, verifies its SHA-256 digest, and installs it into <code>skins_dir</code>. Downloads are restricted to approved HTTPS hosts, and every install is explicitly triggered by an admin.</li>
+    <li><strong>Local ZIP upload:</strong> choose a <code>.zip</code> containing <code>skin.yaml</code> and click install. This works for custom themes and for packages downloaded manually from the theme site. Equivalent API call: <code>POST /api/v1/admin/skins/install</code> (multipart field <code>file</code>).</li>
     <li><strong>Server directory install:</strong> copy or symlink a skin folder into <code>skins_dir</code> (default <code>data/skins</code>; Docker <code>/app/data/skins</code>) and refresh the admin page. The directory name must match the manifest <code>id</code>.</li>
-    <li><strong>Same lifecycle for official and third-party packages:</strong> once installed into <code>skins_dir</code>, official packages behave exactly like third-party ones — uninstallable, and can be updated by uploading a newer zip or clicking Reinstall.</li>
+    <li><strong>Offline and recovery behavior:</strong> the remote catalog is cached for five minutes, with the last good cache available during temporary registry failures. Installed themes and local ZIP installation continue to work when the theme site is unreachable.</li>
   </ul>
 
   <h3>Preview without affecting visitors</h3>
@@ -71,7 +75,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <h3>Activate, update, and recover</h3>
   <ul>
     <li>Click <strong>Use / Activate</strong> on an installed card to set <code>theme_config.skin</code>. Unimplemented routes automatically fall back to the default skin.</li>
-    <li><strong>After updating your Docker image / server binary:</strong> the built-in <code>default</code> skin updates automatically with the frontend build. Optional skins already installed in <code>skins_dir</code> are not overwritten automatically — use the <strong>Update to v…</strong> button in the Official Skin Packages section to reinstall them when a newer version is available.</li>
+    <li><strong>After updating your Docker image / server binary:</strong> the built-in <code>default</code> skin updates automatically with the frontend build. Themes already installed in <code>skins_dir</code> are not overwritten automatically — refresh the remote catalog and use <strong>Update to v…</strong> or Reinstall when a newer version is available.</li>
     <li><strong>Persist skins on Docker:</strong> current Compose files mount <code>./data/skins:/app/data/skins</code> and set <code>PICFAST_SERVER_SKINS_DIR=/app/data/skins</code>. If you maintain your own Compose file from an older release, add that volume so container recreation does not erase installed skins.</li>
     <li><strong>Rescue switch:</strong> click <strong>Restore default skin</strong> on <code>/admin/appearance</code> at any time. <code>/admin</code> and <code>/settings</code> never use third-party skins. Uninstalling the currently active skin automatically switches back to <code>default</code>.</li>
   </ul>
