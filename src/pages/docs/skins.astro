@@ -8,7 +8,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     PicFast skins are <strong>whole-page implementations</strong>, not just a set of CSS color tokens. A skin is a static directory (or a <code>.zip</code> package) with its own HTML, CSS, and JavaScript that declares which routes it covers. The PicFast server serves that skin for those routes and <strong>falls back to the built-in default skin</strong> for any route it does not implement.
   </p>
   <p>
-    A skin choice is <strong>site-wide</strong>: the admin picks one active skin, and guests and members see it on skinned pages. All skins share a server-provided runtime (<code>window.PicFastKit</code>, loaded from <code>/_skin-kit/v1.js</code>) that handles sessions, uploads, link formatting/copying, API requests, light/dark theme, and localization.
+    A skin choice is <strong>site-wide</strong>: the admin picks one active skin, and guests and members see it on skinned pages. All skins share a server-provided runtime (<code>window.PicFastKit</code>, loaded from <code>/_skin-kit/v1.js</code>) that handles sessions, uploads, link formatting/copying, API requests, light/dark theme, localization, portable branding, and gallery pagination. For site-wide branding, navigation, home content, global design tokens, and portable JSON brand presets, see <a href="/docs/personalization">Branding &amp; Personalization</a>.
   </p>
 
   <h2>Where skins apply (and where they never do)</h2>
@@ -39,7 +39,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <strong>Default (<code>default</code> — Paper &amp; Frame)</strong> ships inside the frontend build at <code>&lt;webDir&gt;/skins/default/</code>. It always exists, cannot be deleted or overwritten by a zip upload, and is the final fallback for every skin. It includes three library view modes (Framed grid, Compact tiles, List view), public/private visibility filtering, album/tag URL filters, tag add/remove in the detail drawer, keyboard shortcuts (<code>/</code> to search, arrow keys to browse, <code>Esc</code> to close), and touch-visible card actions.
   </p>
   <p>
-    The curated catalog at <a href="https://themes.picfast.dev" target="_blank" rel="noopener">themes.picfast.dev</a> currently contains <strong>eight themes</strong>. Each package is versioned, implements <strong>all six skin routes</strong>, and supports light and dark modes. The same catalog is available inside <strong>Admin Console → Appearance &amp; Skins</strong> for direct installation.
+    The curated catalog at <a href="https://themes.picfast.dev" target="_blank" rel="noopener">themes.picfast.dev</a> currently contains <strong>eight themes</strong>. Each package is versioned, implements <strong>all six skin routes</strong>, supports light and dark modes, and renders your configured brand logo, header links, footer, and shared gallery pagination. The same catalog is available inside <strong>Admin Console → Appearance &amp; Skins</strong> for direct installation.
   </p>
 
   <table>
@@ -99,7 +99,12 @@ max_skin_api: 1
 entry: index.html
 capabilities: [guest-upload, member-upload, library-write]
 preview: preview.jpg
-routes: [home, gallery, upload]</code></pre>
+routes: [home, gallery, upload]
+settings:               # optional; auto-generates a form in /admin/appearance
+  - key: show_hero
+    label: Show hero
+    type: boolean
+    default: true</code></pre>
 
   <ul>
     <li><strong><code>id</code> (required):</strong> matches <code>^[a-z0-9][a-z0-9-]&#123;0,63&#125;$</code>. <code>default</code> is reserved and rejected for zip installs.</li>
@@ -108,6 +113,7 @@ routes: [home, gallery, upload]</code></pre>
     <li><strong><code>entry</code> (optional):</strong> defaults to <code>index.html</code>; must be a plain <code>.html</code> filename in the skin root.</li>
     <li><strong><code>capabilities</code> (optional):</strong> advisory tags shown to admins before they enable a skin: <code>guest-upload</code> (anonymous upload), <code>member-upload</code> (member upload), <code>library-write</code> (deletes or edits images, albums, or tags). Declare them honestly.</li>
     <li><strong><code>preview</code> (optional):</strong> a <code>.jpg</code>/.jpeg/.png/.webp/.svg filename in the skin root — the file must exist if declared.</li>
+    <li><strong><code>settings</code> (optional):</strong> declares up to 20 skin-specific options (<code>text</code>, <code>textarea</code>, <code>boolean</code>, <code>color</code>, <code>select</code>, <code>number</code>) with optional <code>default</code>, <code>required</code>, <code>placeholder</code>, <code>options</code>, <code>min</code>, <code>max</code>. Values are validated on save (<code>PUT /api/v1/admin/skins/settings</code>) and exposed via <code>pf.boot.settings</code>. To stay compatible with older Kit v1 servers that reject inline <code>settings</code> in <code>skin.yaml</code>, place the same JSON array in a sibling <code>skin.settings.json</code> file (max 64 KiB; choose one format only).</li>
     <li><strong>Strict fields:</strong> unknown or misspelled <code>skin.yaml</code> fields are rejected with a clear error. <code>name</code> defaults to <code>id</code>.</li>
   </ul>
 
@@ -126,7 +132,7 @@ routes: [home, gallery, upload]</code></pre>
     <li><strong>Static assets use relative paths</strong> (<code>href="style.css"</code>, <code>src="app.js"</code>, fonts under <code>fonts/...</code>). <strong>Page links use root-absolute paths</strong> (<code>href="/gallery"</code>, not <code>./gallery</code>, because <code>&lt;base&gt;</code> would resolve that under <code>/skins/&lt;id&gt;/</code>).</li>
     <li><strong>Don't reference root <code>/assets/...</code></strong> from a non-default skin — that directory belongs to the official SPA. If you bundle with Vite, set <code>base: './'</code> and keep built files inside your skin package.</li>
     <li><strong>CSP is never relaxed for skins:</strong> no external scripts, stylesheets, or fonts (bundle locally — no unpkg/jsdelivr/Google Fonts); no HTML inline event attributes like <code>onclick="..."</code> (blocked by <code>script-src-attr 'none'</code> — bind with <code>addEventListener</code> or DOM properties in JS); only same-origin network requests (<code>connect-src 'self'</code>).</li>
-    <li><strong><code>custom_css</code> scope:</strong> <code>custom_css</code> is injected into official pages and the default skin only — third-party skins never receive it. Third-party skins can apply <code>pf.boot.accent_color</code> via JS CSS variables if desired.</li>
+    <li><strong><code>custom_css</code> &amp; design tokens scope:</strong> the server injects the initial dark-mode script, <code>theme_config.custom_css</code>, <code>accent_color</code> (mapped to <code>--primary</code>, <code>--ring</code>, <code>--accent</code>, <code>--gold</code>, <code>--pink</code>, and <code>--accent-soft</code>), and global design tokens into official pages and <strong>all skins</strong> right before <code>&lt;/head&gt;</code> — after each skin's own stylesheet so site admins can override final styles.</li>
     <li><strong>Unauthenticated member routes:</strong> server HTML for <code>/gallery</code> etc. is also reachable anonymously — your skin JS must check <code>pf.session()</code> and redirect guests to <code>/login?next=/gallery</code>. Login returns users to a safe local <code>next</code> path.</li>
   </ul>
 
@@ -134,7 +140,9 @@ routes: [home, gallery, upload]</code></pre>
   <ul>
     <li><code>pf.api(path, opts)</code> — authenticated fetch to <code>/api/v1</code>, unwraps <code>data</code>, shared 401 refresh retry. <code>pf.session(force?)</code> / <code>pf.refreshSession()</code> and <code>pf.logout()</code>.</li>
     <li><code>pf.upload(files, opts)</code> — concurrent queue with progress, retry, append via <code>handle.add()</code>, and cancellation via <code>handle.cancel(id?)</code> (cancelled items get <code>status: 'cancelled'</code>, are not retried, and report <code>err.cancelled === true</code> to <code>onFileError</code>). Members post to <code>/images</code>, guests to <code>/upload</code>.</li>
-    <li>Domain helpers: <code>pf.images.list/get/publicGet/update/remove/batchRemove</code>, <code>pf.albums.list/create/update/remove</code>, <code>pf.tags.list/create/forImage/addToImage/removeFromImage</code>, <code>pf.strategies.list()</code>.</li>
+    <li>Domain helpers: <code>pf.images.list/get/publicGet/update/remove/batchMove/batchRemove</code> (where <code>batchMove(keys, albumId)</code> moves 1–200 images atomically between albums or removes them with <code>null</code>, rolling back on any failure), <code>pf.albums.list/create/update/remove</code>, <code>pf.tags.list/create/forImage/addToImage/removeFromImage</code>, <code>pf.strategies.list()</code>.</li>
+    <li>Gallery state: <code>pf.gallery.createLoader(pageSize)</code>, <code>pf.gallery.query(...)</code>, <code>pf.gallery.pageCount(...)</code>, and <code>pf.gallery.onChange(cb)</code> — shared framework-free pagination, filter resets, and batch change notifications across skins.</li>
+    <li>Branding, content &amp; display helpers: <code>pf.renderBrand(el, opts?)</code> (light/dark logo + site name), <code>pf.renderHeaderLinks(el, opts?)</code>, <code>pf.renderFooter(el, opts?)</code>, <code>pf.content(key)</code>, <code>pf.renderHomeContent(el, opts?)</code>, <code>pf.cachedSession()</code> (for flicker-free header paint only), and <code>pf.imageSrc(img)</code> / <code>pf.thumbSrc(img)</code> / <code>pf.localURL(url)</code> (same-origin display URLs). Check method existence before calling when supporting older Kit v1 servers.</li>
     <li><code>pf.link(img, format?)</code>, <code>pf.copy(img, format?)</code>, <code>pf.copyText(text)</code> — supports <code>url</code>, <code>markdown</code>, <code>html</code>, <code>bbcode</code>, or custom templates with <code>&#123;url&#125;</code> and <code>&#123;name&#125;</code>.</li>
     <li>Theme and locale: <code>pf.theme()</code>, <code>pf.setTheme(mode)</code>, <code>pf.onThemeChange(cb)</code>; <code>pf.locale()</code>, <code>pf.setLocale(lng)</code>, <code>pf.onLocaleChange(cb)</code>, <code>pf.messages(dict)</code>.</li>
   </ul>

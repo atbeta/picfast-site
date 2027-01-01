@@ -18,8 +18,10 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <table>
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
     <tbody>
-      <tr><td>GET</td><td><code>/health</code></td><td>No</td><td>Health check (database + storage)</td></tr>
-      <tr><td>GET</td><td><code>/metrics</code></td><td>No</td><td>Prometheus metrics endpoint</td></tr>
+      <tr><td>GET</td><td><code>/health</code></td><td>No</td><td>Health check (database + local storage)</td></tr>
+      <tr><td>GET</td><td><code>/healthz</code></td><td>No</td><td>Liveness probe (always 200; no DB or disk access)</td></tr>
+      <tr><td>GET</td><td><code>/readyz</code></td><td>No</td><td>Readiness probe (database connectivity check)</td></tr>
+      <tr><td>GET</td><td><code>/metrics</code></td><td>No</td><td>Prometheus metrics endpoint (dedicated internal listener, default <code>:9190</code>)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/config</code></td><td>No</td><td>Public site configuration</td></tr>
       <tr><td>GET</td><td><code>/api/v1/version</code></td><td>No</td><td>Server version info</td></tr>
       <tr><td>GET</td><td><code>/openapi.yaml</code></td><td>No</td><td>OpenAPI spec (YAML)</td></tr>
@@ -33,7 +35,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/api/v1/setup/status</code></td><td>No</td><td>Check if first-run setup is needed (no admin exists)</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/setup</code></td><td>No</td><td>Create the first admin account (only available when no users exist)</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/setup/admin</code></td><td>No</td><td>Create the first admin account (only available when no users exist)</td></tr>
     </tbody>
   </table>
 
@@ -42,11 +44,15 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td>POST</td><td><code>/api/v1/auth/register</code></td><td>No</td><td>Register a new account</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/auth/login</code></td><td>No</td><td>Log in, returns JWT + refresh token</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/login</code></td><td>No</td><td>Log in, returns JWT + refresh token (or a TOTP challenge when 2FA is enabled)</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/login/totp</code></td><td>No</td><td>Complete admin two-factor login with a TOTP or recovery code</td></tr>
       <tr><td>POST</td><td><code>/api/v1/auth/refresh</code></td><td>No</td><td>Refresh access token</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/auth/logout</code></td><td>JWT</td><td>Revoke all refresh tokens</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/logout</code></td><td>JWT</td><td>Revoke the current device session</td></tr>
       <tr><td>POST</td><td><code>/api/v1/auth/verify-email</code></td><td>No</td><td>Verify email with token</td></tr>
       <tr><td>POST</td><td><code>/api/v1/auth/resend-verification</code></td><td>No</td><td>Resend verification email</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/forgot-password</code></td><td>No</td><td>Request password reset email</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/reset-password</code></td><td>No</td><td>Reset password with token</td></tr>
+      <tr><td>GET / POST</td><td><code>/api/v1/auth/totp</code> (<code>/setup</code>, <code>/enable</code>, <code>/disable</code>, <code>/recovery-codes</code>)</td><td>JWT</td><td>Manage admin TOTP two-factor authentication and recovery codes</td></tr>
     </tbody>
   </table>
 
@@ -64,7 +70,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/api/v1/api-tokens</code></td><td>JWT</td><td>List your API tokens</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/api-tokens</code></td><td>JWT</td><td>Create API token (scopes, expiration)</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/api-tokens</code></td><td>JWT</td><td>Create API token (scopes, expiration, optional pinned <code>strategy_id</code> and <code>album_id</code>)</td></tr>
       <tr><td>DELETE</td><td><code>/api/v1/api-tokens/&#123;id&#125;</code></td><td>JWT</td><td>Delete an API token</td></tr>
     </tbody>
   </table>
@@ -77,8 +83,11 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       <tr><td>GET</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>List your images (paginated via <code>page</code>/<code>page_size</code>; filter by <code>keyword</code>, <code>extension</code>, <code>permission</code> (1 public / 0 private), date range, <code>tag_ids</code>, <code>album_id</code>)</td></tr>
       <tr><td>GET</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Get image details by key</td></tr>
       <tr><td>GET</td><td><code>/api/v1/public/images/&#123;key&#125;</code></td><td>Optional</td><td>Get image detail — public images for anyone, or your own private image when authenticated (owner-authorized). Unauthenticated private images return 404.</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/images/&#123;key&#125;/pipeline</code></td><td>JWT / token</td><td>Get image processing and moderation pipeline status</td></tr>
       <tr><td>PATCH</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Update image (<code>permission</code>; <code>album_id</code>: omit to keep, <code>null</code> to remove from album, or a positive ID of your own album to move it — foreign album IDs return 400)</td></tr>
-      <tr><td>DELETE</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Delete an image by key</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/images/batch-move</code></td><td>JWT / token</td><td>Atomically move 1–200 selected images (<code>keys</code>) into one of your albums (<code>album_id</code>) or remove them from albums (<code>album_id: null</code>); rolls back the whole batch on any failure and returns deduplicated <code>moved</code> and <code>unchanged</code> counts</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/images/batch-delete</code></td><td>JWT / token</td><td>Delete 1–200 owned images (<code>keys</code>)</td></tr>
+      <tr><td>DELETE</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>Delete an image by key (records an async file cleanup job in the same transaction)</td></tr>
     </tbody>
   </table>
 
@@ -147,10 +156,17 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       <tr><td>GET</td><td><code>/admin/moderation/pending</code></td><td>List images pending moderation</td></tr>
       <tr><td>POST</td><td><code>/admin/moderation/&#123;id&#125;/approve</code></td><td>Approve an image</td></tr>
       <tr><td>POST</td><td><code>/admin/moderation/&#123;id&#125;/reject</code></td><td>Reject an image (optional reason)</td></tr>
-      <tr><td>GET / PUT</td><td><code>/admin/settings</code></td><td>View or update site settings (runtime hot-reload)</td></tr>
+      <tr><td>GET / PUT</td><td><code>/admin/settings</code></td><td>View or update site settings including branding, navigation, home content, and theme config (runtime hot-reload)</td></tr>
+      <tr><td>GET</td><td><code>/admin/skins</code></td><td>List installed skins, remote registry catalog, active skin, and saved skin settings</td></tr>
+      <tr><td>PUT</td><td><code>/admin/skins/active</code></td><td>Activate a skin (<code>&#123;"skin":"&lt;id&gt;"&#125;</code>)</td></tr>
+      <tr><td>PUT</td><td><code>/admin/skins/settings</code></td><td>Validate and save schema-declared settings for the active skin</td></tr>
+      <tr><td>POST / DELETE</td><td><code>/admin/skins/install</code>, <code>/install-remote</code>, <code>/&#123;id&#125;</code></td><td>Install a skin from local ZIP or remote catalog, or uninstall a skin</td></tr>
       <tr><td>GET</td><td><code>/admin/audit-logs</code></td><td>List audit logs (filter by action, resource_type)</td></tr>
-      <tr><td>GET</td><td><code>/admin/audit-logs/events</code></td><td>List available audit event types</td></tr>
       <tr><td>GET</td><td><code>/admin/observability/summary</code></td><td>System overview (uptime, health, DB pool, usage stats)</td></tr>
+      <tr><td>GET</td><td><code>/admin/maintenance/summary</code></td><td>Maintenance overview (disk health, strategies, job backlogs, risks, DB stats, pHash coverage)</td></tr>
+      <tr><td>POST</td><td><code>/admin/maintenance/check-consistency</code></td><td>Run on-demand read-only database consistency check (30s timeout, returns 409 if already running)</td></tr>
+      <tr><td>POST</td><td><code>/admin/maintenance/cleanup-expired</code></td><td>Trigger expired image cleanup</td></tr>
+      <tr><td>POST</td><td><code>/admin/maintenance/recalc-phash</code></td><td>Start background pHash recalculation (advisory-locked; returns 409 while running)</td></tr>
     </tbody>
   </table>
 
@@ -161,6 +177,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <tbody>
       <tr><td><code>upload.success</code></td><td>Image uploaded successfully</td></tr>
       <tr><td><code>upload.delete</code></td><td>Image deleted</td></tr>
+      <tr><td><code>image.batch_move</code></td><td>Selected images moved between albums atomically</td></tr>
       <tr><td><code>tag.create</code></td><td>Tag created</td></tr>
       <tr><td><code>image.tag_add</code></td><td>Tag added to an image</td></tr>
       <tr><td><code>image.tag_remove</code></td><td>Tag removed from an image</td></tr>

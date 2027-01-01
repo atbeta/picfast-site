@@ -23,7 +23,9 @@ wget https://raw.githubusercontent.com/atbeta/picfast/main/docker/.env.example -
   <ul>
     <li>Postgres: <code>./data/postgres</code></li>
     <li>Uploads: <code>./data/uploads</code></li>
-    <li>Thumbnails: <code>./data/thumbnails</code></li>
+    <li>Thumbnails (legacy fallback): <code>./data/thumbnails</code></li>
+    <li>Installed skins: <code>./data/skins</code></li>
+    <li>Backups: <code>./data/backups</code></li>
   </ul>
 
   <h2>Traefik (auto-SSL)</h2>
@@ -103,14 +105,27 @@ PICFAST_STORAGE_THUMBNAIL_DIR=./data/thumbnails</code></pre>
     &#125;
 &#125;</code></pre>
 
-  <h2>Observability (Prometheus)</h2>
+  <h2 id="observability">Observability (Prometheus)</h2>
   <p>PicFast exposes Prometheus metrics on a dedicated internal port (<code>:9190</code>). In Docker Compose, this port is not published to the host — Prometheus scrapes it within the Docker network:</p>
   <pre><code>scrape_configs:
   - job_name: picfast
     metrics_path: /metrics
     static_configs:
       - targets: ["app:9190"]</code></pre>
-  <p>The <code>/health</code> endpoint returns 200 when the database and storage are reachable. Metrics include HTTP request counts, upload throughput, database pool stats, and business counters (storage usage, cleanup, auth, and moderation).</p>
+  <p>Health probes at the service root: <code>GET /healthz</code> (liveness, always 200 without DB/disk I/O), <code>GET /readyz</code> (readiness, database connectivity), and <code>GET /health</code> (database + local storage). Original image proxy responses under <code>/i/&#123;key&#125;.&#123;ext&#125;</code> stream directly to reduce memory usage.</p>
+  <p>Metrics cover HTTP requests, upload throughput, database pool stats, storage operations (<code>picfast_storage_operations_total</code>), business counters, and — read on scrape with a 3-second query timeout (never running full consistency scans) — job backlogs and skin fallbacks:</p>
+  <table>
+    <thead><tr><th>Metric</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>picfast_job_backlog_scrape_success</code></td><td><code>1</code> when the backlog query succeeds (3s limit), <code>0</code> on failure (queue metrics omitted on failure)</td></tr>
+      <tr><td><code>picfast_job_pending</code></td><td>Total pending jobs per <code>queue</code> (<code>image_cleanup</code>, <code>outbox</code>, <code>webhook</code>, <code>expired_images</code>), excluding write-protection reservations</td></tr>
+      <tr><td><code>picfast_job_due</code></td><td>Jobs currently due for execution by database time and lease state</td></tr>
+      <tr><td><code>picfast_job_retrying</code></td><td>Pending retry count for <code>image_cleanup</code> and <code>webhook</code> queues</td></tr>
+      <tr><td><code>picfast_job_oldest_pending_age_seconds</code></td><td>Age in seconds of the oldest pending item (0 when queue is empty)</td></tr>
+      <tr><td><code>picfast_skin_fallbacks_total</code></td><td>Non-preview skin fallback count by <code>reason</code> (unavailable, unsupported route, incompatible API, entry read failure)</td></tr>
+    </tbody>
+  </table>
+  <p>When multiple instances share one PostgreSQL database, take the <code>max</code> per queue rather than summing across instances.</p>
 
   <h2>Backup & maintenance</h2>
   <p>For full-instance archives (database + optional objects), checksum verification, restore preflight, and consistency checks, use the built‑in <code>picfast maintenance</code> CLI — see <a href="/docs/maintenance">Backup & Maintenance</a>.</p>

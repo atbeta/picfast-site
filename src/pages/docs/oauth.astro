@@ -164,6 +164,7 @@ app:
     <li><strong>State cookies</strong> use HMAC with a key derived from the JWT secret to prevent CSRF.</li>
     <li><strong>Trusted proxies</strong> are required for correct X-Forwarded-Proto and X-Forwarded-For handling.</li>
     <li><strong>Auto-link</strong> only happens when the IdP declares the email as verified (<code>email_verified: true</code>).</li>
+    <li><strong>Admin two-factor authentication (TOTP):</strong> administrators can enable TOTP 2FA under <strong>Settings → Account</strong>. Already-linked OAuth logins are not challenged by TOTP, but when TOTP is enabled, automatic email linking for new OAuth providers is blocked — sign in with your password and verify a TOTP or recovery code (<code>POST /api/v1/auth/oauth/&#123;provider&#125;/link/prepare</code>) before linking a provider manually.</li>
   </ul>
 
   <style>

@@ -8,19 +8,44 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 >
   <h1>备份与维护</h1>
   <p>
-    PicFast 在管理后台内置了<strong>维护仪表盘</strong>，可查看磁盘健康度、数据库统计和 pHash 覆盖率，并提供一键清理工具。对于深层操作，则提供 <code>picfast maintenance</code> 命令行，用于一致性巡检、备份导出、恢复以及缩略图修复。
+    PicFast 在管理后台内置了<strong>系统维护仪表盘</strong>，可查看磁盘健康度、后台任务积压、数据库统计、pHash 覆盖率并手动执行数据一致性检查，同时提供过期图片清理和感知哈希补算工具。更深层的维护操作由 <code>picfast maintenance</code> 命令行承担，包括数据库一致性检查、存储巡检、备份导出、恢复与缩略图修复。
   </p>
 
   <h2>管理后台仪表盘</h2>
   <p>
-    在管理后台导航至<strong>维护</strong>页面，监控系统健康状态并执行常规清理：
+    在管理后台导航至<strong>系统维护</strong>页面，监控系统健康状态并执行日常维护任务：
   </p>
   <ul>
-    <li><strong>磁盘健康：</strong> 实时查看本地存储后端的容量、使用量和 inode 统计。</li>
-    <li><strong>数据库统计：</strong> 概览记录数、表大小及 pHash 计算覆盖率。</li>
-    <li><strong>清理工具：</strong> 识别并删除存储后端中的未关联对象（即没有数据库记录的孤儿文件）。</li>
-    <li><strong>风险审计：</strong> 检查可能存在安全或运维风险的系统配置。</li>
+    <li><strong>后台任务积压：</strong>每 30 秒自动刷新，展示 <code>image_cleanup</code>、<code>outbox</code>、<code>webhook</code>、<code>expired_images</code> 四个队列的待处理数、到期数、重试数与最早任务耗时（Webhook 关闭时会提示暂停状态）。</li>
+    <li><strong>数据一致性检查：</strong>点击按需触发只读检查（<code>POST /api/v1/admin/maintenance/check-consistency</code>，接口限时 30 秒，与 CLI 共用咨询锁，并发触发返回 HTTP 409），不修改计数、不删除文件。</li>
+    <li><strong>磁盘健康与存储策略：</strong>实时查看本地存储磁盘容量以及各存储策略的健康状态。</li>
+    <li><strong>数据库统计与 pHash 覆盖：</strong>概览数据表行数、旧版磁盘缩略图数量及感知哈希覆盖率。</li>
+    <li><strong>维护工具：</strong>手动执行过期图片清理（<code>POST /api/v1/admin/maintenance/cleanup-expired</code>）与后台感知哈希补算（<code>POST /api/v1/admin/maintenance/recalc-phash</code>）。</li>
+    <li><strong>风险与提醒：</strong>检查默认 JWT 密钥、异常存储策略、待审核图片、过期图片与磁盘空间不足等运维风险。</li>
   </ul>
+
+  <h2>数据库一致性检查</h2>
+  <p>
+    在低峰期运行 <code>picfast maintenance check-consistency</code>（定时巡检可加 <code>--json</code>），或在后台「系统维护」页手动触发。检查在单一数据库快照上运行，与 API 共用事务级咨询锁；只读数据库，不修复数据、不读取对象文件（核对存储文件与缩略图请使用 <code>maintenance doctor</code>）。
+  </p>
+  <table>
+    <thead>
+      <tr><th>检查项</th><th>示例 ID</th><th>异常条件</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>user_image_count</code>、<code>user_album_count</code></td><td>用户</td><td>记录的总数与实际拥有的图片或相册数不一致</td></tr>
+      <tr><td><code>album_image_count</code></td><td>相册</td><td>记录的图片总数与相册内实际图片数不一致</td></tr>
+      <tr><td><code>image_album_owner</code></td><td>图片</td><td>图片与所属相册的所有者不一致</td></tr>
+      <tr><td><code>image_moderation</code></td><td>图片</td><td>缺失待审核记录、存在重复审核记录或审核状态不一致</td></tr>
+      <tr><td><code>legacy_image</code></td><td>图片</td><td>缺少存储对象关联（仅作提醒，含迁移 040 留下的历史歧义路径）</td></tr>
+      <tr><td><code>image_object</code></td><td>图片</td><td>关联对象未就绪，或策略、key、哈希或文件大小不一致</td></tr>
+      <tr><td><code>unreferenced_object</code></td><td>对象</td><td>就绪对象没有任何图片引用</td></tr>
+      <tr><td><code>missing_cleanup</code></td><td>对象</td><td>写入中或删除中的对象缺少恢复或回收任务</td></tr>
+    </tbody>
+  </table>
+  <p>
+    每类异常返回总数及最多 10 个示例 ID，仅 <code>legacy_image</code> 计为提醒。CLI 退出码：<code>0</code> 表示正常或仅有提醒，<code>3</code> 表示发现异常，<code>2</code> 表示参数错误，<code>1</code> 表示执行失败（含已有检查在运行）。仪表盘自动刷新与 Prometheus 抓取都不会触发全库一致性扫描；队列积压与皮肤回退指标详见<a href="/zh/docs/deployment#observability">可观测性（Prometheus）</a>。
+  </p>
 
   <h2>CLI: 执行前注意</h2>
   <ul>
@@ -39,6 +64,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
       <tr><th>子命令</th><th>作用</th></tr>
     </thead>
     <tbody>
+      <tr><td><code>check-consistency</code></td><td>只读数据库快照检查：发现计数漂移、对象/相册/审核关联异常与缺失的回收任务（支持 <code>--json</code>）。</td></tr>
       <tr><td><code>doctor</code></td><td>只读巡检：数据库记录、对象存储与缩略图是否一致。</td></tr>
       <tr><td><code>backup</code></td><td>导出 PostgreSQL 自定义格式 dump，并可按需把对象一并打入归档。</td></tr>
       <tr><td><code>inspect</code></td><td>校验备份包内的 <code>manifest.json</code> 与校验和。</td></tr>

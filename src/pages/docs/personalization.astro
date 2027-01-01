@@ -1,0 +1,206 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+const interfaceConfigExample = `{
+  "header_links": [
+    { "label": "Docs", "url": "https://picfast.dev" },
+    { "label": "Gallery", "url": "/gallery" }
+  ],
+  "footer_links": [
+    { "label": "Terms", "url": "/terms" },
+    { "label": "Status", "url": "https://status.example.com" }
+  ],
+  "copyright_text": "© 2027 Example Team"
+}`;
+
+const experienceConfigExample = `{
+  "home": {
+    "eyebrow": { "en-US": "Team Asset Host", "zh-CN": "团队图床" },
+    "title": { "en-US": "Upload and share images", "zh-CN": "上传与分享图片" },
+    "subtitle": { "en-US": "Fast links for docs and blogs.", "zh-CN": "为文档和博客提供稳定直链。" },
+    "announcement": { "en-US": "Maintenance window Sunday 02:00 UTC", "zh-CN": "周日 02:00 UTC 例行维护" },
+    "announcement_url": "https://status.example.com",
+    "blocks": [
+      {
+        "title": "API & Tools",
+        "body": "Use ShareX, PicList, VS Code, or MCP with scoped API tokens.",
+        "link_label": "View integrations",
+        "link_url": "/settings/integrations"
+      }
+    ]
+  }
+}`;
+
+const themeConfigExample = `{
+  "mode": "system",
+  "accent_color": "#4f46e5",
+  "ambient_color": true,
+  "font_family": "sans",
+  "border_radius": "0.625rem",
+  "content_width": "wide",
+  "density": "comfortable",
+  "motion": "full",
+  "skin": "default",
+  "custom_css": "",
+  "skin_settings": {
+    "pop": {
+      "confetti": true,
+      "sticker_shadows": true
+    }
+  }
+}`;
+
+const brandPresetExample = `{
+  "format": "picfast-brand-preset",
+  "version": 1,
+  "exported_at": "2027-01-01T12:00:00.000Z",
+  "settings": {
+    "app_name": "Acme Images",
+    "site_description": "Internal image hosting for Acme.",
+    "favicon_url": "",
+    "logo_url": "/i/logo-light.svg",
+    "logo_dark_url": "/i/logo-dark.svg",
+    "logo_alt": "Acme Images",
+    "show_site_name": true,
+    "show_powered_by": false,
+    "guest_upload_notice_title": "",
+    "guest_upload_notice_subtitle": "",
+    "show_login_link": true,
+    "interface_config": { "header_links": [], "footer_links": [], "copyright_text": "" },
+    "theme_config": { "mode": "system", "accent_color": "#4f46e5" },
+    "experience_config": { "home": {} }
+  }
+}`;
+
+const skinSettingsExample = `[
+  {
+    "key": "confetti",
+    "label": "Confetti celebrations",
+    "description": "Show a confetti burst after successful uploads.",
+    "type": "boolean",
+    "default": true
+  },
+  {
+    "key": "sticker_shadows",
+    "label": "Sticker shadows",
+    "type": "boolean",
+    "default": true
+  }
+]`;
+---
+
+<DocsLayout
+  title="Branding & Personalization"
+  description="Configure portable site branding, navigation, localized home content, design tokens, per-skin options, and JSON brand presets in PicFast."
+>
+  <h1>Branding &amp; Personalization</h1>
+  <p>
+    PicFast separates <strong>site-level branding and visual settings</strong> (owned by admins and shared across all skins) from <strong>user-level preferences</strong> (color mode, language, and upload workflow defaults). Site branding, navigation, home copy, and design tokens can be exported and imported as a portable JSON preset.
+  </p>
+
+  <h2>Ownership boundaries</h2>
+  <table>
+    <thead><tr><th>Layer</th><th>Managed in</th><th>What it controls</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Site branding &amp; content</strong> (Admin)</td>
+        <td>Admin → Site Info (<code>/admin/site</code>)</td>
+        <td>Site name, description, light/dark logos, favicon, header/footer links, copyright, localized home content, white-label toggles, <code>custom_css</code>, and JSON brand preset export/import.</td>
+      </tr>
+      <tr>
+        <td><strong>Site appearance &amp; skin options</strong> (Admin)</td>
+        <td>Admin → Appearance &amp; Skins (<code>/admin/appearance</code>)</td>
+        <td>Active skin, default visitor color mode, accent color, ambient color, global design tokens, and schema-driven settings for the active skin.</td>
+      </tr>
+      <tr>
+        <td><strong>User mode &amp; language</strong> (Browser local)</td>
+        <td>Header switcher</td>
+        <td>Light/dark/system mode (<code>localStorage.theme</code>) and UI language. Overrides the site default mode once chosen locally.</td>
+      </tr>
+      <tr>
+        <td><strong>User workflow</strong> (Account)</td>
+        <td>Upload page gear dialog</td>
+        <td>Default storage strategy, default album, default visibility, and upload-time image processing (controlled by admin flags <code>allow_user_image_processing</code> and <code>skip_image_processing</code>).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Brand assets</h2>
+  <p>
+    Configure brand assets under <strong>Admin → Site Info</strong> (<code>/admin/site</code>). The initial <code>/setup</code> wizard only configures the site name, site description, and default light/dark color mode; logo and favicon URLs or direct uploads are managed in <strong>Admin → Site Info</strong>. You can paste a root-relative path or <code>http(s)</code> URL, or upload an image directly from the form (stored as a public image):
+  </p>
+  <ul>
+    <li><code>logo_url</code> — primary brand logo for light mode.</li>
+    <li><code>logo_dark_url</code> — optional dark-mode logo (automatically used when dark mode is active).</li>
+    <li><code>logo_alt</code> — accessible alt text (falls back to <code>app.name</code>).</li>
+    <li><code>show_site_name</code> — whether to display the text site name beside the logo (default <code>true</code>).</li>
+    <li><code>favicon_url</code> — browser tab icon, also used as logo fallback when <code>logo_url</code> is empty.</li>
+  </ul>
+  <p>
+    Resolution order in dark mode: <code>logo_dark_url</code> → <code>logo_url</code> → <code>favicon_url</code> → built-in icon. Official pages, the default skin, and all curated skins render this consistently (skins call <code>pf.renderBrand()</code>).
+  </p>
+
+  <h2>Navigation &amp; footer (<code>interface_config</code>)</h2>
+  <p>
+    <code>site_settings.interface_config</code> stores structured header links, footer links, and a dedicated copyright line:
+  </p>
+  <pre><code>{interfaceConfigExample}</code></pre>
+  <ul>
+    <li><code>header_links</code> and <code>footer_links</code> each accept up to <strong>12</strong> <code>&#123;label, url&#125;</code> entries (root-relative paths or <code>http(s)</code> URLs).</li>
+    <li><code>copyright_text</code> accepts up to 200 characters.</li>
+    <li>Skins render them via <code>pf.renderHeaderLinks()</code> and <code>pf.renderFooter()</code>. If <code>footer_links</code> is empty, legacy <code>footer_text_1/2</code> and <code>footer_link_1/2</code> continue to work as fallback; saving in the admin console also syncs the first two footer items for backward compatibility.</li>
+    <li>White-label toggles (<code>show_powered_by</code>, <code>show_login_link</code>, <code>guest_upload_notice_title</code>, <code>guest_upload_notice_subtitle</code>) remain available in Site Info.</li>
+  </ul>
+
+  <h2>Localized home content (<code>experience_config</code>)</h2>
+  <p>
+    <code>site_settings.experience_config.home</code> lets admins customize public homepage copy per locale without editing skin code:
+  </p>
+  <pre><code>{experienceConfigExample}</code></pre>
+  <ul>
+    <li>Supports localized maps for <code>eyebrow</code>, <code>title</code>, <code>subtitle</code>, and <code>announcement</code> (plus <code>announcement_url</code>), resolved in order: exact locale → language prefix → <code>en-US</code> → <code>zh-CN</code> → <code>default</code>.</li>
+    <li>Supports up to <strong>6</strong> content <code>blocks</code> (<code>title</code>, <code>body</code>, <code>link_label</code>, <code>link_url</code>).</li>
+    <li>Skins read individual fields via <code>pf.content(key)</code> or render announcement, hero, and blocks with <code>pf.renderHomeContent()</code>.</li>
+  </ul>
+
+  <h2>Global design tokens &amp; skin settings (<code>theme_config</code>)</h2>
+  <p>
+    Under <strong>Admin → Appearance &amp; Skins</strong> (<code>/admin/appearance</code>), admins can tune global tokens that are injected into both official pages and all skins on first paint (and live-updated on save):
+  </p>
+  <table>
+    <thead><tr><th>Field</th><th>Values</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>mode</code></td><td><code>light</code> | <code>dark</code> | <code>system</code></td><td>Fallback mode when a visitor has no local browser preference.</td></tr>
+      <tr><td><code>accent_color</code></td><td>Safe CSS color</td><td>Overrides <code>--primary</code>, <code>--ring</code>, <code>--accent</code>, <code>--gold</code>, <code>--pink</code>, and <code>--accent-soft</code>.</td></tr>
+      <tr><td><code>ambient_color</code></td><td>boolean (default <code>true</code>)</td><td>Toggles ambient color tinting on the default skin's anonymous upload view.</td></tr>
+      <tr><td><code>font_family</code></td><td><code>system</code> | <code>sans</code> | <code>serif</code> | <code>mono</code> | <code>rounded</code></td><td>Unset inherits the active skin's typography.</td></tr>
+      <tr><td><code>border_radius</code></td><td>Safe CSS length (e.g. <code>0.625rem</code>)</td><td>Unset inherits the active skin's radii.</td></tr>
+      <tr><td><code>content_width</code></td><td><code>standard</code> | <code>wide</code> | <code>full</code></td><td>Unset inherits the active skin's container width.</td></tr>
+      <tr><td><code>density</code></td><td><code>comfortable</code> | <code>compact</code></td><td>Controls spacing density.</td></tr>
+      <tr><td><code>motion</code></td><td><code>full</code> | <code>reduced</code> | <code>none</code></td><td>Controls transitions and animations.</td></tr>
+      <tr><td><code>custom_css</code></td><td>Up to 20,000 chars</td><td>Injected after each skin's stylesheet across official pages and all skins. See <a href="/docs/custom-css">Custom CSS</a>.</td></tr>
+    </tbody>
+  </table>
+
+  <pre><code>{themeConfigExample}</code></pre>
+
+  <h3>Per-skin settings</h3>
+  <p>
+    A skin can declare up to 20 custom options in <code>skin.yaml</code> under <code>settings</code> — or, to stay compatible with older Kit v1 servers, in a sibling <code>skin.settings.json</code> file (max 64 KiB; use one or the other). Supported field types are <code>text</code>, <code>textarea</code>, <code>boolean</code>, <code>color</code>, <code>select</code>, and <code>number</code>.
+  </p>
+  <pre><code>{skinSettingsExample}</code></pre>
+  <p>
+    PicFast automatically renders the form on <code>/admin/appearance</code> when that skin is active, validates submissions on <code>PUT /api/v1/admin/skins/settings</code>, stores values per skin under <code>theme_config.skin_settings</code>, and exposes resolved values (with schema defaults) at runtime via <code>pf.boot.settings</code>.
+  </p>
+
+  <h2>Portable brand presets</h2>
+  <p>
+    In <strong>Admin → Site Info</strong>, click <strong>Export Brand Preset</strong> to download a <code>picfast-brand-preset</code> v1 JSON file, or <strong>Import Brand Preset</strong> to load one into another instance:
+  </p>
+  <pre><code>{brandPresetExample}</code></pre>
+  <ul>
+    <li><strong>Included:</strong> site name, description, favicon, light/dark logos, logo alt, site name/powered-by/login-link toggles, guest upload notice, <code>interface_config</code>, visual fields of <code>theme_config</code> (including <code>custom_css</code>), and <code>experience_config</code>.</li>
+    <li><strong>Deliberately excluded:</strong> site domain (<code>app_url</code>), secrets, analytics provider/scripts, active <code>skin</code> ID, and per-skin settings (<code>theme_config.skin_settings</code>).</li>
+    <li><strong>Safe import:</strong> importing a preset validates the JSON and populates the Site Info form without saving automatically — review the values and click <strong>Save</strong> to apply them.</li>
+  </ul>
+</DocsLayout>

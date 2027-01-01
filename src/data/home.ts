@@ -59,7 +59,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     meta: {
       title: 'PicFast — Self-hosted Image Hosting with Installable Skins',
       description:
-        'PicFast is a self-hosted image hosting app with installable site skins, six storage backends, API-first OpenAPI docs, MCP for AI agents, and ShareX support.',
+        'PicFast is a self-hosted image hosting app with installable site skins, portable branding, eight storage backends, API-first OpenAPI docs, MCP for AI agents, and ShareX support.',
     },
     hero: {
       badge: 'Open source · Self-hosted · GPL-3.0',
@@ -71,7 +71,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       demoCta: 'Try the live demo',
       screenAlt: 'PicFast member gallery using the Paper & Frame default theme',
       stats: [
-        { value: '6', label: 'storage backends' },
+        { value: '8', label: 'storage backends' },
         { value: '8', label: 'curated themes' },
         { value: '1', label: 'Docker command' },
       ],
@@ -161,8 +161,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'grid',
-          title: 'Clear Separation of Spaces',
-          body: 'Public home, member library, personal settings, and admin console are four separate areas. Settings, admin, and login pages stay on official layouts so they always remain recognizable.',
+          title: 'Four Zones & Portable Branding',
+          body: 'Public home, member library, personal settings, and admin console stay clearly separated, while settings, admin, and login keep official layouts. Customize light/dark logos, navigation links, localized home content, design tokens, skin options, and export or import portable brand presets as JSON.',
         },
         {
           icon: 'code',
@@ -176,13 +176,13 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'database',
-          title: '6 Storage Backends',
-          body: 'Local filesystem, S3-compatible (MinIO, R2), Alibaba OSS, Tencent COS, Qiniu Kodo, and WebDAV. Switch backends anytime — existing images stay where they are.',
+          title: '8 Storage Backends',
+          body: 'Local filesystem, S3-compatible (MinIO, R2), Volcengine TOS, Huawei Cloud OBS, Alibaba OSS, Tencent COS, Qiniu Kodo, and WebDAV. Shared-file concurrent upload protection and restart-safe deletion retries keep storage consistent; switching backends requires no migration.',
         },
         {
           icon: 'image',
           title: 'Image Processing & Management',
-          body: 'Automatic thumbnails (or per-strategy on-demand rendering), compression, and watermarks. EXIF extraction, tag-based organization, visibility filtering, and advanced search. Manual admin moderation with a pre-built interface.',
+          body: 'Automatic thumbnails (or per-strategy on-demand rendering), compression, and watermarks. Atomic album batch moves, EXIF extraction, tags, visibility filtering, advanced search, manual moderation, and a maintenance dashboard with data consistency checks and job backlog monitoring.',
         },
       ],
     },
@@ -195,7 +195,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         ['API support', 'Basic', 'API', 'Postman', 'OpenAPI + live docs'],
         ['ShareX integration', '✅', '❌', '✅', '✅ Built-in'],
         ['AI / MCP tools', '❌', '❌', '❌', '✅ 5 tools + resources'],
-        ['Storage backends', 'Limited', '9 backends', 'Local only', '6 backends'],
+        ['Storage backends', 'Limited', '9 backends', 'Local only', '8 backends'],
         ['Content moderation', '❌', '✅', '❌', '✅ Built-in'],
         ['Image processing', 'Basic', '✅ Watermark', '✅ Edit/convert', '✅ Compress + watermark'],
         ['License', 'Paid', 'GPL v3', 'AGPL v3', 'GPL v3'],
@@ -231,7 +231,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     meta: {
       title: 'PicFast — 支持皮肤体系的自托管图床应用',
       description:
-        'PicFast 是开源自托管图床应用，支持站点级皮肤安装与 AI 辅助创作皮肤，内置 6 种存储后端、OpenAPI、MCP 与 ShareX 接入。',
+        'PicFast 是开源自托管图床应用，支持站点级皮肤安装、便携品牌个性化与 AI 辅助创作皮肤，内置 8 种存储后端、OpenAPI、MCP 与 ShareX 接入。',
     },
     hero: {
       badge: '开源 · 自托管 · GPL-3.0',
@@ -243,7 +243,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       demoCta: '体验在线演示',
       screenAlt: '使用纸与裱框默认主题的 PicFast 成员图库',
       stats: [
-        { value: '6', label: '种存储后端' },
+        { value: '8', label: '种存储后端' },
         { value: '8', label: '套精选主题' },
         { value: '1', label: '条 Docker 命令部署' },
       ],
@@ -333,8 +333,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'grid',
-          title: '四区界面清晰分工',
-          body: '公开首页、成员图库、个人设置与管理后台拆分为四个独立区域。设置、后台与登录认证页始终保持官方布局，确保界面可辨认、好返回。',
+          title: '四区界面与便携品牌个性化',
+          body: '公开首页、成员图库、个人设置与管理后台清晰分区，设置、后台与登录认证页始终保持官方布局。支持独立亮暗 Logo、结构化导航与页脚、多语言首页内容、全局设计令牌与皮肤专属选项，并可导出/导入 JSON 品牌预设。',
         },
         {
           icon: 'code',
@@ -348,13 +348,13 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           icon: 'database',
-          title: '6 种存储后端',
-          body: '支持本地文件系统、S3 兼容协议（MinIO、R2）、阿里云 OSS、腾讯云 COS、七牛云 Kodo 及 WebDAV。切换后端无需迁移已有数据。',
+          title: '8 种存储后端',
+          body: '支持本地文件系统、S3 兼容协议（MinIO、R2）、火山引擎 TOS、华为云 OBS、阿里云 OSS、腾讯云 COS、七牛云 Kodo 及 WebDAV。具备共享文件并发上传保护与重启后自动重试删除回收机制，切换后端无需迁移已有数据。',
         },
         {
           icon: 'image',
-          title: '图片处理与管理',
-          body: '自动生成缩略图（或按策略改为实时渲染），支持可配置的图片压缩与水印。自动提取 EXIF 元数据，支持标签与公开/私有可见性筛选，高级搜索（按关键词、扩展名、日期范围、标签筛选）。支持管理员手动审核。',
+          title: '图片处理与运维管理',
+          body: '自动生成缩略图（或按策略改为实时渲染），支持压缩与水印。支持相册原子批量移动、EXIF 提取、标签与可见性筛选、高级搜索与人工审核，并在维护中心提供数据一致性检查与后台任务积压监控。',
         },
       ],
     },
@@ -367,7 +367,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         ['API 支持', '基础', 'API', 'Postman', 'OpenAPI + 在线文档'],
         ['ShareX 集成', '✅', '❌', '✅', '✅ 内置'],
         ['AI / MCP 工具', '❌', '❌', '❌', '✅ 5 工具 + 资源'],
-        ['存储后端', '有限', '9 种后端', '仅本地', '6 种后端'],
+        ['存储后端', '有限', '9 种后端', '仅本地', '8 种后端'],
         ['内容审核', '❌', '✅', '❌', '✅ 内置'],
         ['图片处理', '基础', '✅ 水印', '✅ 编辑/转换', '✅ 压缩 + 水印'],
         ['协议', '付费', 'GPL v3', 'AGPL v3', 'GPL v3'],

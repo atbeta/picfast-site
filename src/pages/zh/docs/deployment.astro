@@ -23,7 +23,9 @@ wget https://raw.githubusercontent.com/atbeta/picfast/main/docker/.env.example -
   <ul>
     <li>Postgres：<code>./data/postgres</code></li>
     <li>上传文件：<code>./data/uploads</code></li>
-    <li>缩略图：<code>./data/thumbnails</code></li>
+    <li>缩略图（旧版回退目录）：<code>./data/thumbnails</code></li>
+    <li>已安装皮肤：<code>./data/skins</code></li>
+    <li>备份目录：<code>./data/backups</code></li>
   </ul>
 
   <h2>Traefik（需已有 Traefik 及证书）</h2>
@@ -103,14 +105,27 @@ PICFAST_STORAGE_THUMBNAIL_DIR=./data/thumbnails</code></pre>
     &#125;
 &#125;</code></pre>
 
-  <h2>可观测性（Prometheus）</h2>
+  <h2 id="observability">可观测性（Prometheus）</h2>
   <p>PicFast 在独立内部端口（<code>:9190</code>）暴露 Prometheus 指标。Docker Compose 不会将此端口发布到宿主机，Prometheus 通过 Docker 网络抓取：</p>
   <pre><code>scrape_configs:
   - job_name: picfast
     metrics_path: /metrics
     static_configs:
       - targets: ["app:9190"]</code></pre>
-  <p><code>/health</code> 端点在数据库和存储可达时返回 200。指标涵盖 HTTP 请求数、上传吞吐量、数据库连接池状态，以及业务计数器（存储用量、清理、认证与内容审核）。</p>
+  <p>服务根路径提供健康探针：<code>GET /healthz</code>（存活探针，不访问数据库或磁盘）、<code>GET /readyz</code>（就绪探针，检查数据库连通性）与 <code>GET /health</code>（数据库与本地存储）。<code>/i/&#123;key&#125;.&#123;ext&#125;</code> 原图代理采用流式传输以降低内存占用。</p>
+  <p>指标涵盖 HTTP 请求、上传吞吐、数据库连接池、存储操作（<code>picfast_storage_operations_total</code>）、业务计数器，以及在抓取时从数据库读取（限时 3 秒，绝不触发全库一致性扫描）的任务积压与皮肤回退指标：</p>
+  <table>
+    <thead><tr><th>指标</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>picfast_job_backlog_scrape_success</code></td><td>积压查询成功为 <code>1</code>、失败为 <code>0</code>（限时 3 秒，失败时省略本次队列指标）</td></tr>
+      <tr><td><code>picfast_job_pending</code></td><td>按 <code>queue</code>（<code>image_cleanup</code>、<code>outbox</code>、<code>webhook</code>、<code>expired_images</code>）统计待处理总数，排除写入保护期内的回收预留</td></tr>
+      <tr><td><code>picfast_job_due</code></td><td>按数据库时间和租约条件已可执行的数量</td></tr>
+      <tr><td><code>picfast_job_retrying</code></td><td><code>image_cleanup</code> 与 <code>webhook</code> 队列中待重试的数量</td></tr>
+      <tr><td><code>picfast_job_oldest_pending_age_seconds</code></td><td>最早待处理任务至今的秒数（空队列为 0）</td></tr>
+      <tr><td><code>picfast_skin_fallbacks_total</code></td><td>非预览请求按 <code>reason</code>（不可用、路由不支持、版本不兼容、入口读取失败）累计的皮肤回退次数</td></tr>
+    </tbody>
+  </table>
+  <p>多实例共用同一数据库时，对队列指标按 <code>queue</code> 取最大值（<code>max</code>），不要跨实例相加。</p>
 
   <h2>备份与维护</h2>
   <p>需要整实例归档（数据库与可选对象）、校验包、恢复预检与一致性巡检时，请使用内置 <code>picfast maintenance</code> 命令行，详见 <a href="/zh/docs/maintenance">备份与维护</a>。</p>

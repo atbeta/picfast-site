@@ -163,6 +163,7 @@ app:
     <li><strong>State cookie</strong> 使用从 JWT secret 派生的 HMAC 签名防 CSRF。</li>
     <li><strong>受信代理</strong> 是正确处理 X-Forwarded-Proto 和 X-Forwarded-For 的前提。</li>
     <li><strong>自动绑定</strong> 仅在 IdP 声明 <code>email_verified: true</code> 时触发。</li>
+    <li><strong>管理员两步验证（TOTP）：</strong>管理员可在<strong>个人设置 → 账户</strong>中开启 TOTP 两步验证。已绑定的 OAuth 登录不受 TOTP 二次挑战，但开启 TOTP 后会阻止按邮箱自动绑定新的第三方身份——需先使用密码登录并在验证一次 TOTP 验证码或恢复码（<code>POST /api/v1/auth/oauth/&#123;provider&#125;/link/prepare</code>）后再手动绑定。</li>
   </ul>
 
   <style>

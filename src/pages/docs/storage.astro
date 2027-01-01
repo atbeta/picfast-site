@@ -4,7 +4,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
 <DocsLayout title="Storage Backends" description="Configure storage backends in PicFast.">
   <h1>Storage Backends</h1>
-  <p>PicFast supports 6 storage backends. Each is configured via the admin panel under <strong>Storage Strategies</strong>. You can create multiple strategies and assign them to different user groups.</p>
+  <p>PicFast supports 8 storage backends: Local, S3-compatible, Volcengine TOS, Huawei Cloud OBS, Alibaba OSS, Tencent COS, Qiniu Kodo, and WebDAV. Each is configured via the admin panel under <strong>Storage Strategies</strong>. You can create multiple strategies and assign them to different user groups.</p>
 
   <h2>Per-strategy naming and thumbnails</h2>
   <p>
@@ -20,7 +20,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 &#125;</code></pre>
 
   <h2>S3-compatible</h2>
-  <p>AWS S3, MinIO, Cloudflare R2, and any S3-compatible service.</p>
+  <p>AWS S3, MinIO, Cloudflare R2, and any S3-compatible service. Set <code>"use_path_style": true</code> for providers that expect <code>endpoint/bucket</code> paths (such as MinIO or R2); leave it <code>false</code> for virtual-hosted-style endpoints.</p>
   <pre><code>&#123;
   "type": "s3",
   "endpoint": "https://s3.us-east-1.amazonaws.com",
@@ -29,6 +29,30 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   "access_key": "your-access-key",
   "secret_key": "your-secret-key",
   "url": "https://my-picfast.s3.us-east-1.amazonaws.com"
+&#125;</code></pre>
+
+  <h2>Volcengine TOS</h2>
+  <p>Uses the S3-compatible endpoint (e.g. <code>https://tos-s3-cn-beijing.volces.com</code>, not the plain access domain) with virtual-hosted-style addressing (default <code>use_path_style: false</code>). If <code>url</code> is omitted, PicFast derives the virtual-hosted object URL from the endpoint and bucket.</p>
+  <pre><code>&#123;
+  "type": "tos",
+  "endpoint": "https://tos-s3-cn-beijing.volces.com",
+  "region": "cn-beijing",
+  "bucket": "my-picfast",
+  "access_key": "your-access-key",
+  "secret_key": "your-secret-key",
+  "url": "https://my-picfast.tos-cn-beijing.volces.com"
+&#125;</code></pre>
+
+  <h2>Huawei Cloud OBS</h2>
+  <p>Connects through OBS's S3-compatible protocol with virtual-hosted-style addressing (<code>endpoint</code> such as <code>https://obs.cn-north-4.myhuaweicloud.com</code> and <code>region</code> set to the region ID).</p>
+  <pre><code>&#123;
+  "type": "obs",
+  "endpoint": "https://obs.cn-north-4.myhuaweicloud.com",
+  "region": "cn-north-4",
+  "bucket": "my-picfast",
+  "access_key": "your-access-key",
+  "secret_key": "your-secret-key",
+  "url": "https://my-picfast.obs.cn-north-4.myhuaweicloud.com"
 &#125;</code></pre>
 
   <h2>Alibaba OSS</h2>
@@ -71,7 +95,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 &#125;</code></pre>
 
   <h2>Link mode</h2>
-  <p>By default, cloud backends (S3, OSS, COS, Kodo) return direct CDN URLs for uploaded images. The Local backend always serves through PicFast's proxy route (<code>/i/&#123;key&#125;.&#123;ext&#125;</code>). WebDAV backends default to proxy, but support <code>direct</code> mode which issues a 302 redirect to the WebDAV public endpoint.</p>
+  <p>By default, cloud backends (S3, TOS, OBS, OSS, COS, Kodo) return direct CDN URLs for uploaded images. The Local backend always serves through PicFast's proxy route (<code>/i/&#123;key&#125;.&#123;ext&#125;</code>). WebDAV backends default to proxy, but support <code>direct</code> mode which issues a 302 redirect to the WebDAV public endpoint.</p>
   <p>You can change this behavior with the <code>link_mode</code> field:</p>
   <table>
     <thead><tr><th>Value</th><th>Behavior</th></tr></thead>
@@ -90,6 +114,14 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   "link_mode": "proxy"
 &#125;</code></pre>
   <p>Proxy mode is useful when you need unified access control (private images) or want to use PicFast's on-the-fly image processing for cloud-stored images. Switching modes takes effect immediately — no re-upload or migration needed.</p>
+
+  <h2>Shared files, concurrency &amp; deletion retries</h2>
+  <ul>
+    <li><strong>Concurrent upload protection:</strong> physical objects are tracked in <code>stored_objects</code> through <code>writing</code>, <code>ready</code>, and <code>deleting</code> states. Multiple images can safely share one <code>ready</code> object within the same strategy and target when digest and size match, while keeping independent permissions, albums, and expiry. Unfinished writes left behind by a crash are recovered after 10 minutes.</li>
+    <li><strong>Quota accounting:</strong> per-file limits check the uploaded file size; user and guest quotas are charged per logical image using processed bytes, so uploading the same file twice counts twice and is released when each image record is deleted.</li>
+    <li><strong>Restart-safe deletion retries:</strong> deleting an image records a cleanup job (<code>image_cleanup_jobs</code>) in the same database transaction as the image deletion and <code>image.deleted</code> event. If storage deletion fails or the process restarts, the background scheduler (or external job trigger) retries with exponential backoff (1 min up to 60 min) and rechecks references before removing files so shared or newly replaced objects are never lost.</li>
+    <li><strong>Thumbnails in storage:</strong> new thumbnails are stored inside the image's storage strategy under <code>_picfast/thumbnails/&#123;md5&#125;.png</code>; <code>storage.thumbnail_dir</code> is kept as a read-only legacy fallback. Strategies with pending cleanup jobs cannot be deleted until those jobs drain.</li>
+  </ul>
 
   <h2>Switching backends</h2>
   <p>Images already stored in one backend stay there. When you change the default strategy for a group, new uploads go to the new backend. Existing images continue to be served from their original locations — no migration needed.</p>

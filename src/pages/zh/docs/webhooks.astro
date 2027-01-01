@@ -67,7 +67,14 @@ if (!verifySignature(secret, ts, JSON.stringify(req.body), sig)) {
     </tbody>
   </table>
   <p>6 次失败后，投递标记为死信。可以在 webhook 详情页手动重放任何失败的投递。</p>
-  <p>处于终态（<code>delivered</code> / <code>dead</code>）的投递记录保留 90 天，之后由每小时清理任务删除。</p>
+  <p>处于终态（<code>delivered</code> / <code>dead</code>）的投递记录以及不再有关联投递的终态 outbox 事件保留 90 天，之后由每小时清理任务删除。</p>
+
+  <h2>事务提交与投递保证</h2>
+  <ul>
+    <li><strong>同事务写入事件：</strong><code>image.uploaded</code>、<code>image.processed</code>、<code>image.deleted</code> 与 <code>moderation.reviewed</code> 均与图片记录、计数或审核结果在同一数据库事务中写入（含复用已有文件的去重上传）。</li>
+    <li><strong>防重复分发：</strong>为匹配订阅创建投递记录与标记事件 <code>dispatched</code> 在同一事务完成，未完成的分发重试时不会产生重复投递记录。接收端仍建议按事件体中的 <code>idempotency_key</code> 做幂等去重。</li>
+    <li><strong>暂停分发：</strong>将 <code>webhook.enabled</code> 设为 <code>false</code> 会暂停后台分发、投递和日志清理，事件继续写入 outbox 累积；恢复后按处理时图片所有者当前启用的订阅补发。</li>
+  </ul>
 
   <h2>请求头</h2>
   <table>

@@ -40,8 +40,12 @@ mail:
 
 app:
   name: "PicFast"
-  site_description: "PicFast is a modern self-hosted image hosting service."
+  site_description: "Modern self-hosted image hosting."
   favicon_url: ""
+  logo_url: ""
+  logo_dark_url: ""
+  logo_alt: ""
+  show_site_name: true
   allow_guest_upload: false
   allow_registration: true
   allow_oauth_registration: true
@@ -66,12 +70,11 @@ app:
   footer_link_1: ""
   footer_text_2: ""
   footer_link_2: ""
-  icp_number: ""
-  icp_link: "https://beian.miit.gov.cn/"
-  psb_number: ""
-  psb_link: ""
   analytics_provider: ""
-  analytics_config: "&#123;&#125;"</code></pre>
+  analytics_config: "&#123;&#125;"
+  theme_config: "&#123;&#125;"
+  interface_config: "&#123;&#125;"
+  experience_config: "&#123;&#125;"</code></pre>
 
   <h2>配置项参考</h2>
 
@@ -80,6 +83,7 @@ app:
     <thead><tr><th>Key</th><th>环境变量</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td><code>url</code></td><td><code>PICFAST_DATABASE_URL</code></td><td>string</td><td>—</td><td>PostgreSQL 连接串（必填）</td></tr>
+      <tr><td><code>auto_migrate</code></td><td><code>PICFAST_DATABASE_AUTO_MIGRATE</code></td><td>bool</td><td>true</td><td>启动时自动执行内置数据库迁移；设为 <code>false</code> 时需单独执行 <code>picfast migrate</code>。</td></tr>
     </tbody>
   </table>
 
@@ -91,6 +95,10 @@ app:
       <tr><td><code>base_url</code></td><td><code>PICFAST_SERVER_BASE_URL</code></td><td>string</td><td>http://localhost:8080</td><td>服务公开访问地址。验证邮件链接和 ShareX 配置依赖此值，必须设为实际访问域名。</td></tr>
       <tr><td><code>web_dir</code></td><td><code>PICFAST_SERVER_WEB_DIR</code></td><td>string</td><td>""</td><td>前端静态文件目录（可选；自动检测 <code>web-dist/</code> 和 <code>web/dist/</code>）</td></tr>
       <tr><td><code>skins_dir</code></td><td><code>PICFAST_SERVER_SKINS_DIR</code></td><td>string</td><td>"data/skins"</td><td>已安装皮肤目录。Docker 默认为 <code>/app/data/skins</code>——请挂载持久化卷（<code>./data/skins</code>），避免重建容器时丢失已安装皮肤。</td></tr>
+      <tr><td><code>—</code></td><td><code>PICFAST_THEME_REGISTRY_URL</code></td><td>string</td><td>https://themes.picfast.dev/registry.json</td><td>管理后台「外观与皮肤」使用的远程主题目录地址。</td></tr>
+      <tr><td><code>—</code></td><td><code>PICFAST_THEME_REGISTRY_HOSTS</code></td><td>string</td><td>themes.picfast.dev,atbeta.github.io</td><td>远程主题包允许下载的 HTTPS 主机白名单（逗号分隔）。</td></tr>
+      <tr><td><code>expired_cleanup_batch_size</code></td><td><code>PICFAST_SERVER_EXPIRED_CLEANUP_BATCH_SIZE</code></td><td>int</td><td>100</td><td>过期图片清理任务每批处理的图片数量。</td></tr>
+      <tr><td><code>metrics_enabled</code></td><td><code>PICFAST_SERVER_METRICS_ENABLED</code></td><td>bool</td><td>true</td><td>设为 <code>false</code> 可关闭独立的 <code>/metrics</code> 监听端口。</td></tr>
       <tr><td><code>pprof_enabled</code></td><td><code>PICFAST_SERVER_PPROF_ENABLED</code></td><td>bool</td><td>false</td><td>开启 Go pprof 端点（<code>/api/v1/admin/debug/pprof/*</code>，仅管理员可用）</td></tr>
       <tr><td><code>metrics_addr</code></td><td><code>PICFAST_SERVER_METRICS_ADDR</code></td><td>string</td><td>127.0.0.1:9190</td><td>Prometheus <code>/metrics</code> 端点的监听地址。请绑定到回环地址或保持在内部 Docker 网络，不要对外暴露。</td></tr>
     </tbody>
@@ -101,7 +109,7 @@ app:
     <thead><tr><th>Key</th><th>环境变量</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td><code>local_root</code></td><td><code>PICFAST_STORAGE_LOCAL_ROOT</code></td><td>string</td><td>"./data/uploads"</td><td>本地存储后端的文件根目录</td></tr>
-      <tr><td><code>thumbnail_dir</code></td><td><code>PICFAST_STORAGE_THUMBNAIL_DIR</code></td><td>string</td><td>"./data/thumbnails"</td><td>缩略图生成目录</td></tr>
+      <tr><td><code>thumbnail_dir</code></td><td><code>PICFAST_STORAGE_THUMBNAIL_DIR</code></td><td>string</td><td>"./data/thumbnails"</td><td>只读的旧版缩略图回退目录。新缩略图随图片存放在对应存储策略的 <code>_picfast/thumbnails/</code> 下，可用 <code>picfast maintenance repair-thumbnails --apply</code> 迁移旧文件。</td></tr>
     </tbody>
   </table>
 
@@ -123,7 +131,11 @@ app:
       <tr><td><code>name</code></td><td><code>PICFAST_APP_NAME</code></td><td>string</td><td>PicFast</td><td>站点名称，显示在页面标题、邮件和 Web UI 中</td></tr>
       <tr><td><code>web_base_url</code></td><td><code>PICFAST_APP_WEB_BASE_URL</code></td><td>string</td><td>""</td><td>登录后用户跳转的前端地址。空时回退到 <code>server.base_url</code>。<strong>启用 OAuth 时必填。</strong></td></tr>
       <tr><td><code>site_description</code></td><td><code>PICFAST_APP_SITE_DESCRIPTION</code></td><td>string</td><td>""</td><td>Web UI 的 Meta 描述</td></tr>
-      <tr><td><code>favicon_url</code></td><td><code>PICFAST_APP_FAVICON_URL</code></td><td>string</td><td>""</td><td>自定义站点图标 URL；空则使用内置默认图标</td></tr>
+      <tr><td><code>favicon_url</code></td><td><code>PICFAST_APP_FAVICON_URL</code></td><td>string</td><td>""</td><td>自定义站点图标 URL（未设 <code>logo_url</code> 时也作为 Logo 回退）</td></tr>
+      <tr><td><code>logo_url</code></td><td><code>PICFAST_APP_LOGO_URL</code></td><td>string</td><td>""</td><td>主品牌 Logo 地址（站内路径或 <code>http(s)</code>）；空则回退到 <code>favicon_url</code></td></tr>
+      <tr><td><code>logo_dark_url</code></td><td><code>PICFAST_APP_LOGO_DARK_URL</code></td><td>string</td><td>""</td><td>可选暗色模式品牌 Logo 地址；空则回退到 <code>logo_url</code></td></tr>
+      <tr><td><code>logo_alt</code></td><td><code>PICFAST_APP_LOGO_ALT</code></td><td>string</td><td>""</td><td>品牌 Logo 替代文本；空则使用 <code>app.name</code></td></tr>
+      <tr><td><code>show_site_name</code></td><td><code>PICFAST_APP_SHOW_SITE_NAME</code></td><td>bool</td><td>true</td><td>是否在 Logo 旁显示文字站名</td></tr>
       <tr><td><code>allow_guest_upload</code></td><td><code>PICFAST_APP_ALLOW_GUEST_UPLOAD</code></td><td>bool</td><td>false</td><td>允许不登录上传</td></tr>
       <tr><td><code>guest_capacity_bytes</code></td><td><code>PICFAST_APP_GUEST_CAPACITY_BYTES</code></td><td>int64</td><td>10737418240</td><td>所有游客共享的总存储配额（10 GB）</td></tr>
       <tr><td><code>allow_registration</code></td><td><code>PICFAST_APP_ALLOW_REGISTRATION</code></td><td>bool</td><td>false</td><td>允许新用户注册。建议创建账号后关闭。</td></tr>
@@ -147,13 +159,11 @@ app:
       <tr><td><code>moderation_mode</code></td><td><code>PICFAST_APP_MODERATION_MODE</code></td><td>string</td><td>disabled</td><td><code>"disabled"</code>（默认关闭）、<code>"manual"</code>（人工审核）</td></tr>
       <tr><td><code>footer_text_1</code></td><td><code>PICFAST_APP_FOOTER_TEXT_1</code></td><td>string</td><td>""</td><td>可选页脚文字行 1；空则不显示</td></tr>
       <tr><td><code>footer_link_1</code></td><td><code>PICFAST_APP_FOOTER_LINK_1</code></td><td>string</td><td>""</td><td>可选页脚文字行 1 的链接</td></tr>
-      <tr><td><code>footer_text_2</code></td><td><code>PICFAST_APP_FOOTER_TEXT_2</code></td><td>string</td><td>""</td><td>可选页脚文字行 2；空则不显示</td></tr>
-      <tr><td><code>footer_link_2</code></td><td><code>PICFAST_APP_FOOTER_LINK_2</code></td><td>string</td><td>""</td><td>可选页脚文字行 2 的链接</td></tr>
-      <tr><td><code>icp_number</code></td><td><code>PICFAST_APP_ICP_NUMBER</code></td><td>string</td><td>""</td><td>ICP 备案号（适用于在中国大陆托管服务的站点）</td></tr>
-      <tr><td><code>icp_link</code></td><td><code>PICFAST_APP_ICP_LINK</code></td><td>string</td><td>https://beian.miit.gov.cn/</td><td>ICP 备案链接地址</td></tr>
-      <tr><td><code>psb_number</code></td><td><code>PICFAST_APP_PSB_NUMBER</code></td><td>string</td><td>""</td><td>公安备案号</td></tr>
-      <tr><td><code>psb_link</code></td><td><code>PICFAST_APP_PSB_LINK</code></td><td>string</td><td>""</td><td>公安备案链接地址</td></tr>
-      <tr><td><code>theme_config</code></td><td><code>PICFAST_APP_THEME_CONFIG</code></td><td>json</td><td>"&#123;&#125;"</td><td>允许的字段：<code>custom_css</code>、<code>mode</code>（<code>light</code>/<code>dark</code>/<code>system</code>）、<code>accent_color</code>、<code>ambient_color</code>、<code>skin</code>（当前启用的皮肤 ID）。<code>custom_css</code> 只注入官方页面与默认皮肤，不注入第三方皮肤。</td></tr>
+      <tr><td><code>footer_text_2</code></td><td><code>PICFAST_APP_FOOTER_TEXT_2</code></td><td>string</td><td>""</td><td>旧版页脚文字行 2（当 <code>interface_config.footer_links</code> 为空时回退显示）</td></tr>
+      <tr><td><code>footer_link_2</code></td><td><code>PICFAST_APP_FOOTER_LINK_2</code></td><td>string</td><td>""</td><td>旧版页脚文字行 2 的链接</td></tr>
+      <tr><td><code>theme_config</code></td><td><code>PICFAST_APP_THEME_CONFIG</code></td><td>json</td><td>"&#123;&#125;"</td><td>允许字段：<code>custom_css</code>、<code>mode</code>（<code>light</code>/<code>dark</code>/<code>system</code>）、<code>accent_color</code>、<code>ambient_color</code>、<code>skin</code>、<code>font_family</code>、<code>border_radius</code>、<code>content_width</code>、<code>density</code>、<code>motion</code>、<code>skin_settings</code>。<code>custom_css</code> 与全局令牌统一注入官方页面与所有皮肤。</td></tr>
+      <tr><td><code>interface_config</code></td><td><code>PICFAST_APP_INTERFACE_CONFIG</code></td><td>json</td><td>"&#123;&#125;"</td><td>结构化导航与页脚 JSON：<code>header_links</code>（最多 12 项 <code>&#123;label,url&#125;</code>）、<code>footer_links</code>（最多 12 项）与 <code>copyright_text</code>。详见<a href="/zh/docs/personalization">品牌与个性化</a>。</td></tr>
+      <tr><td><code>experience_config</code></td><td><code>PICFAST_APP_EXPERIENCE_CONFIG</code></td><td>json</td><td>"&#123;&#125;"</td><td>多语言公开首页内容 JSON（<code>home.eyebrow</code>、<code>title</code>、<code>subtitle</code>、<code>announcement</code>、<code>announcement_url</code> 及最多 6 个内容 <code>blocks</code>）。详见<a href="/zh/docs/personalization">品牌与个性化</a>。</td></tr>
       <tr><td><code>analytics_provider</code></td><td><code>PICFAST_APP_ANALYTICS_PROVIDER</code></td><td>string</td><td>""</td><td>""（关闭）、<code>"plausible"</code>、<code>"umami"</code>、<code>"ga4"</code>、<code>"baidu"</code>、<code>"custom"</code></td></tr>
       <tr><td><code>analytics_config</code></td><td><code>PICFAST_APP_ANALYTICS_CONFIG</code></td><td>json</td><td>"{}"</td><td>各服务商的独立配置（详见「统计分析服务」章节）</td></tr>
     </tbody>

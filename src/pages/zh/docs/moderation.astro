@@ -9,7 +9,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
   <h2>审核模式</h2>
 
   <h3>关闭（默认）</h3>
-  <p>所有上传的图片立即可见，无需审核。适合私有或团队内部部署。当从审核模式切换回关闭模式时，所有待审核图片将自动通过审批。</p>
+  <p>所有上传的图片立即可见，无需审核。适合私有或团队内部部署。切换 <code>moderation_mode</code> 无需重启即可在下一个请求生效；关闭手动审核时，所有待审核图片会在同一事务内自动通过审批并写入对应的 <code>moderation.reviewed</code> 事件。</p>
 
   <h3>手动审核</h3>
   <p>上传的图片标记为<strong>待审核</strong>，仅在管理员批准后才对外公开。管理员可在后台的<strong>审核</strong>页面中进行审查。</p>
@@ -28,5 +28,5 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <li>管理员在<strong>管理后台 &rarr; 审核</strong>中查看待审核图片</li>
     <li>批准的图片变为公开可见；拒绝的图片仅上传者和管理员可访问，对公众隐藏</li>
   </ol>
-  <p>拒绝操作不会删除存储中的图片文件，仅改变可见性。如有需要，已拒绝的图片可以随时重新批准。</p>
+  <p>拒绝操作不会删除存储中的图片文件，仅改变可见性。重复提交相同的审核结论会幂等成功且不会重复发送 Webhook 事件；提交冲突的审核结论会返回 HTTP <code>409</code>。</p>
 </DocsLayout>

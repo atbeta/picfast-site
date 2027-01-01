@@ -3,8 +3,8 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 
 const picgoConfig = `{
   "picBed": {
-    "uploader": "picgo-plugin-web-uploader",
-    "picgo-plugin-web-uploader": {
+    "uploader": "web-uploader",
+    "web-uploader": {
       "url": "https://picfast.example.com/api/v1/flat/upload",
       "paramName": "file",
       "jsonPath": "url",
@@ -70,7 +70,7 @@ picfast -m screenshot.png</code></pre>
   <h2>PicGo / PicList</h2>
   <ol>
     <li>Install PicGo or PicList, then install the <strong>web-uploader</strong> plugin from the plugin settings.</li>
-    <li>In image host settings, choose <strong>Custom Web Image Host</strong> and paste the config below.</li>
+    <li>In image host settings, choose <strong>Custom Web Image Host</strong> and paste the config below (note the registered uploader name is <code>web-uploader</code>).</li>
   </ol>
   <pre><code>{picgoConfig}</code></pre>
 
@@ -107,5 +107,5 @@ picfast -m screenshot.png</code></pre>
   <p>Install the community plugin <strong>Image auto upload</strong> and select PicGo as the upload service. Images pasted into notes are automatically uploaded to PicFast and replaced with the returned URL.</p>
 
   <h2>API token</h2>
-  <p>Create an API token in your personal settings under <strong>Tokens</strong> (<code>/settings/api-tokens</code>). Tokens are prefixed <code>img_</code> and support scoped permissions (e.g. upload-only). Use the token in the <code>Authorization: Bearer</code> header for all tools above.</p>
+  <p>Create an API token in your personal settings under <strong>Tokens</strong> (<code>/settings/api-tokens</code>). Tokens are prefixed <code>img_</code>, support scoped permissions (such as read-only or write), and can optionally pin a default storage strategy and album for uploads. Use the token in the <code>Authorization: Bearer</code> header for all tools above.</p>
 </DocsLayout>

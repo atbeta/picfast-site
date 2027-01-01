@@ -9,7 +9,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <h2>Moderation modes</h2>
 
   <h3>Disabled (default)</h3>
-  <p>All uploads are immediately accessible. No review required. This is the right choice for private or team-internal deployments. When moderation is later disabled, all pending images are automatically approved.</p>
+  <p>All uploads are immediately accessible. No review required. This is the right choice for private or team-internal deployments. Switching <code>moderation_mode</code> takes effect on the next request without restarting; when manual moderation is disabled, all pending images are approved and their <code>moderation.reviewed</code> events are recorded in the same transaction.</p>
 
   <h3>Manual</h3>
   <p>Uploaded images are marked as <strong>pending</strong> and hidden from public feeds until an admin approves them. Administrators can approve or reject images in the admin panel under <strong>Moderation</strong>.</p>
@@ -28,5 +28,5 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
     <li>Admins review pending images in <strong>Admin &rarr; Moderation</strong></li>
     <li>Approved images become publicly accessible; rejected images are hidden from public view but remain accessible to the uploader and admins</li>
   </ol>
-  <p>Rejection does not delete the image file from storage — it only changes the visibility. Rejected images can be re-approved later if needed.</p>
+  <p>Rejection does not delete the image file from storage — it only changes the visibility. Repeating the same review decision succeeds idempotently without emitting a duplicate webhook event, while a conflicting decision returns HTTP <code>409</code>.</p>
 </DocsLayout>

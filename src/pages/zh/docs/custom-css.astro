@@ -5,10 +5,10 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 <DocsLayout title="自定义 CSS" description="通过自定义 CSS 覆盖 PicFast 内置主题，打造专属视觉风格。">
   <h1>自定义 CSS</h1>
   <p>
-    <code>custom_css</code> 在<strong>管理后台 → 站点信息</strong>（<code>/admin/site</code> → Custom CSS）中编辑，注入到<strong>官方界面与默认皮肤</strong>（<code>/settings/*</code>、<code>/admin/*</code>，以及 <code>/login</code> 等登录认证页）的 <code>&lt;style&gt;</code> 标签中，<strong>不会注入第三方皮肤</strong>。
+    <code>custom_css</code> 在<strong>管理后台 → 站点信息</strong>（<code>/admin/site</code> → Custom CSS）中编辑，统一注入到<strong>官方界面与所有皮肤</strong>的 <code>&lt;style id="picfast-site-theme"&gt;</code> 标签中（位于各皮肤自身样式之后，便于站长做最终覆盖）。长度上限 20,000 字符，不允许包含 <code>&lt;/style</code>。
   </p>
   <p>
-    默认亮暗模式、强调色与环境色染色等基础外观项在<strong>管理后台 → 外观与皮肤</strong>（<code>/admin/appearance</code>）设置。如果希望整体换一种页面风格，建议使用 <a href="/zh/docs/skins">皮肤体系</a>，而不是堆叠 CSS 覆盖。
+    默认亮暗模式、强调色、环境色开关、全局设计令牌（<code>font_family</code>、<code>border_radius</code>、<code>content_width</code>、<code>density</code>、<code>motion</code>）以及皮肤专属选项在<strong>管理后台 → 外观与皮肤</strong>（<code>/admin/appearance</code>）设置。便携品牌资产与预设见<a href="/zh/docs/personalization">品牌与个性化</a>；整页级风格切换见<a href="/zh/docs/skins">皮肤与外观</a>。
   </p>
 
   <h2>CSS 变量参考</h2>
@@ -53,8 +53,11 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
         <tr><th>选择器</th><th>作用范围</th><th>控制内容</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>.pf-public-glow</code></td><td>公共页面</td><td>装饰性背景光晕效果</td></tr>
-        <tr><td><code>.pf-site-logo</code></td><td>所有页面</td><td>站点 Logo 外观（圆角由 <code>--pf-logo-radius</code> 驱动）</td></tr>
+        <tr><td><code>.pf-site-logo</code></td><td>所有页面</td><td>站点 Logo 外观（尺寸与圆角，圆角由 <code>--pf-logo-radius</code> 驱动）</td></tr>
+        <tr><td><code>.pf-settings-shell</code></td><td>个人设置</td><td>个人设置壳容器</td></tr>
+        <tr><td><code>.pf-admin-shell</code></td><td>管理后台</td><td>管理后台壳容器</td></tr>
+        <tr><td><code>.pf-settings-content</code> / <code>.pf-admin-content</code></td><td>设置 / 后台</td><td>设置与后台内容卡片</td></tr>
+        <tr><td><code>.pf-public-glow</code></td><td>认证页</td><td>装饰性背景光晕效果</td></tr>
       </tbody>
     </table>
   </div>
@@ -133,7 +136,8 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 可覆盖的选择器：
 - .pf-public-glow（公共页面的背景光晕）
 - .pf-site-logo（Logo 元素）
-- 注意：custom_css 只作用于官方页面（设置、后台、认证页）与默认皮肤，请勿针对第三方皮肤写选择器
+- .pf-settings-shell / .pf-admin-shell / .pf-settings-content / .pf-admin-content
+- 注意：custom_css 注入在官方页面与所有皮肤的自身样式之后
 
 可用的 CSS 变量（使用 oklch 色彩空间）：
 --background、--foreground、--card、--card-foreground、--primary、--primary-foreground、

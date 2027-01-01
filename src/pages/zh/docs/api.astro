@@ -18,8 +18,10 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
   <table>
     <thead><tr><th>方法</th><th>路径</th><th>认证</th><th>说明</th></tr></thead>
     <tbody>
-      <tr><td>GET</td><td><code>/health</code></td><td>否</td><td>健康检查（数据库 + 存储）</td></tr>
-      <tr><td>GET</td><td><code>/metrics</code></td><td>否</td><td>Prometheus 指标端点</td></tr>
+      <tr><td>GET</td><td><code>/health</code></td><td>否</td><td>健康检查（数据库 + 本地存储）</td></tr>
+      <tr><td>GET</td><td><code>/healthz</code></td><td>否</td><td>存活探针（始终返回 200，不访问数据库或磁盘）</td></tr>
+      <tr><td>GET</td><td><code>/readyz</code></td><td>否</td><td>就绪探针（检查数据库连通性）</td></tr>
+      <tr><td>GET</td><td><code>/metrics</code></td><td>否</td><td>Prometheus 指标端点（独立内部监听端口，默认 <code>:9190</code>）</td></tr>
       <tr><td>GET</td><td><code>/api/v1/config</code></td><td>否</td><td>公开站点配置</td></tr>
       <tr><td>GET</td><td><code>/api/v1/version</code></td><td>否</td><td>服务器版本信息</td></tr>
       <tr><td>GET</td><td><code>/openapi.yaml</code></td><td>否</td><td>OpenAPI 规范（YAML）</td></tr>
@@ -33,7 +35,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <thead><tr><th>方法</th><th>路径</th><th>认证</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/api/v1/setup/status</code></td><td>否</td><td>检查是否需要进行首次初始化（无管理员账号）</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/setup</code></td><td>否</td><td>创建首个管理员账号（仅在没有任何用户时可用）</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/setup/admin</code></td><td>否</td><td>创建首个管理员账号（仅在没有任何用户时可用）</td></tr>
     </tbody>
   </table>
 
@@ -42,11 +44,15 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <thead><tr><th>方法</th><th>路径</th><th>认证</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>POST</td><td><code>/api/v1/auth/register</code></td><td>否</td><td>注册新账号</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/auth/login</code></td><td>否</td><td>登录，返回 JWT + refresh token</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/login</code></td><td>否</td><td>登录，返回 JWT + refresh token（开启两步验证时返回 TOTP 挑战）</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/login/totp</code></td><td>否</td><td>使用 TOTP 验证码或恢复码完成管理员两步登录</td></tr>
       <tr><td>POST</td><td><code>/api/v1/auth/refresh</code></td><td>否</td><td>刷新 access token</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/auth/logout</code></td><td>JWT</td><td>注销，作废所有 refresh token</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/logout</code></td><td>JWT</td><td>注销当前设备会话</td></tr>
       <tr><td>POST</td><td><code>/api/v1/auth/verify-email</code></td><td>否</td><td>使用 token 验证邮箱</td></tr>
       <tr><td>POST</td><td><code>/api/v1/auth/resend-verification</code></td><td>否</td><td>重新发送验证邮件</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/forgot-password</code></td><td>否</td><td>发送密码重置邮件</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/auth/reset-password</code></td><td>否</td><td>使用 token 重置密码</td></tr>
+      <tr><td>GET / POST</td><td><code>/api/v1/auth/totp</code>（<code>/setup</code>、<code>/enable</code>、<code>/disable</code>、<code>/recovery-codes</code>）</td><td>JWT</td><td>管理管理员 TOTP 两步验证与恢复码</td></tr>
     </tbody>
   </table>
 
@@ -64,7 +70,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <thead><tr><th>方法</th><th>路径</th><th>认证</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>GET</td><td><code>/api/v1/api-tokens</code></td><td>JWT</td><td>列出你的 API token</td></tr>
-      <tr><td>POST</td><td><code>/api/v1/api-tokens</code></td><td>JWT</td><td>创建 API token（可设权限范围、过期时间）</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/api-tokens</code></td><td>JWT</td><td>创建 API token（可设权限范围、过期时间，以及可选固定的 <code>strategy_id</code> 和 <code>album_id</code>）</td></tr>
       <tr><td>DELETE</td><td><code>/api/v1/api-tokens/&#123;id&#125;</code></td><td>JWT</td><td>删除指定 API token</td></tr>
     </tbody>
   </table>
@@ -77,8 +83,11 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
       <tr><td>GET</td><td><code>/api/v1/images</code></td><td>JWT / token</td><td>分页查看图片列表（分页参数 <code>page</code>/<code>page_size</code>；可按 <code>keyword</code>、<code>extension</code>、<code>permission</code>（1 公开 / 0 私有）、日期范围、<code>tag_ids</code>、<code>album_id</code> 筛选）</td></tr>
       <tr><td>GET</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>按 key 获取图片详情</td></tr>
       <tr><td>GET</td><td><code>/api/v1/public/images/&#123;key&#125;</code></td><td>可选</td><td>获取图片详情——任何人可读公开图；带登录凭证时也可读本人的私有图（所有者鉴权）。匿名访问他人私有图返回 404。</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/images/&#123;key&#125;/pipeline</code></td><td>JWT / token</td><td>查看图片处理与审核流水线状态</td></tr>
       <tr><td>PATCH</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>更新图片（<code>permission</code>；<code>album_id</code> 省略保持不变、传 <code>null</code> 移出相册、传本人相册正整数 ID 移入——非本人相册返回 400）</td></tr>
-      <tr><td>DELETE</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>按 key 删除图片</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/images/batch-move</code></td><td>JWT / token</td><td>在单一事务内原子移动 1–200 张所选图片（<code>keys</code>）到本人相册（<code>album_id</code>）或传 <code>null</code> 移出相册；任一项失败整批回滚，返回去重后的 <code>moved</code> 与 <code>unchanged</code> 计数</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/images/batch-delete</code></td><td>JWT / token</td><td>批量删除 1–200 张本人图片（<code>keys</code>）</td></tr>
+      <tr><td>DELETE</td><td><code>/api/v1/images/&#123;key&#125;</code></td><td>JWT / token</td><td>按 key 删除图片（同事务登记异步文件回收任务）</td></tr>
     </tbody>
   </table>
 
@@ -147,10 +156,17 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
       <tr><td>GET</td><td><code>/admin/moderation/pending</code></td><td>列出待审核图片</td></tr>
       <tr><td>POST</td><td><code>/admin/moderation/&#123;id&#125;/approve</code></td><td>批准图片</td></tr>
       <tr><td>POST</td><td><code>/admin/moderation/&#123;id&#125;/reject</code></td><td>驳回图片（可选原因）</td></tr>
-      <tr><td>GET / PUT</td><td><code>/admin/settings</code></td><td>查看或更新站点设置（运行时热加载）</td></tr>
+      <tr><td>GET / PUT</td><td><code>/admin/settings</code></td><td>查看或更新站点设置，含品牌资产、导航页脚、首页内容与主题配置（运行时热加载）</td></tr>
+      <tr><td>GET</td><td><code>/admin/skins</code></td><td>列出已安装皮肤、远程主题目录、当前启用皮肤及已保存的皮肤设置</td></tr>
+      <tr><td>PUT</td><td><code>/admin/skins/active</code></td><td>启用指定皮肤（<code>&#123;"skin":"&lt;id&gt;"&#125;</code>）</td></tr>
+      <tr><td>PUT</td><td><code>/admin/skins/settings</code></td><td>按 Schema 校验并保存当前启用皮肤的专属设置</td></tr>
+      <tr><td>POST / DELETE</td><td><code>/admin/skins/install</code>、<code>/install-remote</code>、<code>/&#123;id&#125;</code></td><td>从本地 ZIP 或远程目录安装皮肤，或卸载皮肤</td></tr>
       <tr><td>GET</td><td><code>/admin/audit-logs</code></td><td>查看审计日志（可按操作、资源类型筛选）</td></tr>
-      <tr><td>GET</td><td><code>/admin/audit-logs/events</code></td><td>查看可用的审计事件类型列表</td></tr>
       <tr><td>GET</td><td><code>/admin/observability/summary</code></td><td>系统概览（运行时间、健康状态、数据库连接池、用量统计）</td></tr>
+      <tr><td>GET</td><td><code>/admin/maintenance/summary</code></td><td>维护概览（磁盘健康、存储策略、任务积压、风险项、表统计、pHash 覆盖率）</td></tr>
+      <tr><td>POST</td><td><code>/admin/maintenance/check-consistency</code></td><td>按需执行只读数据库一致性检查（30 秒超时，已有检查运行时返回 409）</td></tr>
+      <tr><td>POST</td><td><code>/admin/maintenance/cleanup-expired</code></td><td>手动触发过期图片清理</td></tr>
+      <tr><td>POST</td><td><code>/admin/maintenance/recalc-phash</code></td><td>启动后台感知哈希补算（咨询锁互斥，运行中返回 409）</td></tr>
     </tbody>
   </table>
 
@@ -161,6 +177,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <tbody>
       <tr><td><code>upload.success</code></td><td>图片上传成功</td></tr>
       <tr><td><code>upload.delete</code></td><td>图片被删除</td></tr>
+      <tr><td><code>image.batch_move</code></td><td>所选图片批量原子移动相册</td></tr>
       <tr><td><code>tag.create</code></td><td>标签创建</td></tr>
       <tr><td><code>image.tag_add</code></td><td>为图片添加标签</td></tr>
       <tr><td><code>image.tag_remove</code></td><td>从图片移除标签</td></tr>

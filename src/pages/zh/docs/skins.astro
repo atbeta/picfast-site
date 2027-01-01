@@ -8,7 +8,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     PicFast 的皮肤是<strong>整页级独立实现</strong>，而不只是换一组 CSS 颜色变量。一个皮肤就是一个静态目录（或打包好的 <code>.zip</code>），包含自己的 HTML、CSS 和 JavaScript，并声明覆盖哪些页面路由。服务端对当前皮肤实现的路由返回该皮肤页面，<strong>未实现或不兼容的路由自动回落内置默认皮肤</strong>。
   </p>
   <p>
-    皮肤是<strong>站点级</strong>设置：站长在后台选一款生效，访客与成员看到同一款。所有皮肤共用服务端注入的运行时 <code>window.PicFastKit</code>（来自 <code>/_skin-kit/v1.js</code>），由它统一处理会话、上传、链接格式化与复制、接口请求、亮暗主题与多语言。
+    皮肤是<strong>站点级</strong>设置：站长在后台选一款生效，访客与成员看到同一款。所有皮肤共用服务端注入的运行时 <code>window.PicFastKit</code>（来自 <code>/_skin-kit/v1.js</code>），由它统一处理会话、上传、链接格式化与复制、接口请求、亮暗主题、多语言、便携品牌渲染与图库分页状态。站点品牌资产、导航与页脚、首页多语言内容、全局设计令牌及 JSON 品牌预设详见<a href="/zh/docs/personalization">品牌与个性化</a>。
   </p>
 
   <h2>皮肤覆盖范围（以及永不覆盖的页面）</h2>
@@ -39,7 +39,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
     <strong>默认皮肤（<code>default</code> — Paper &amp; Frame 纸与裱框）</strong>随前端构建产物内置在 <code>&lt;webDir&gt;/skins/default/</code>，永远存在、不可删除、不可被 zip 覆盖，是所有皮肤的最终兜底。它包含装裱网格/紧凑缩略/列表三档视图、公开/私有可见性筛选、相册与标签 URL 筛选、详情抽屉标签增删、键盘快捷键（<code>/</code> 聚焦搜索、左右方向键切图、<code>Esc</code> 关闭），以及触屏设备常显的卡片操作按钮。
   </p>
   <p>
-    <a href="https://themes.picfast.dev" target="_blank" rel="noopener">themes.picfast.dev</a> 精选目录目前包含 <strong>8 套主题</strong>。每个包都有独立版本，<strong>完整实现全部 6 个皮肤路由</strong>，并支持亮色与暗色模式。同一目录也接入了<strong>管理后台 → 外观与皮肤</strong>，可以直接安装。
+    <a href="https://themes.picfast.dev" target="_blank" rel="noopener">themes.picfast.dev</a> 精选目录目前包含 <strong>8 套主题</strong>。每个包都有独立版本，<strong>完整实现全部 6 个皮肤路由</strong>，支持亮暗模式，并已接入品牌 Logo、自定义页头/页脚与统一图库分页。同一目录也接入了<strong>管理后台 → 外观与皮肤</strong>，可以直接安装。
   </p>
 
   <table>
@@ -99,7 +99,12 @@ max_skin_api: 1
 entry: index.html
 capabilities: [guest-upload, member-upload, library-write]
 preview: preview.jpg
-routes: [home, gallery, upload]</code></pre>
+routes: [home, gallery, upload]
+settings:               # 可选；后台据此在 /admin/appearance 自动生成皮肤设置表单
+  - key: show_hero
+    label: Show hero
+    type: boolean
+    default: true</code></pre>
 
   <ul>
     <li><strong><code>id</code>（必填）：</strong>需匹配 <code>^[a-z0-9][a-z0-9-]&#123;0,63&#125;$</code>。<code>default</code> 为保留 ID，zip 上传会被直接拒绝。</li>
@@ -108,6 +113,7 @@ routes: [home, gallery, upload]</code></pre>
     <li><strong><code>entry</code>（可选）：</strong>默认 <code>index.html</code>，只能是皮肤根目录下的单个 <code>.html</code> 文件名。</li>
     <li><strong><code>capabilities</code>（可选）：</strong>向站长如实展示写能力范围：<code>guest-upload</code>（匿名上传）、<code>member-upload</code>（成员上传）、<code>library-write</code>（删除或修改图片、相册、标签）。仅作告知展示，请如实声明。</li>
     <li><strong><code>preview</code>（可选）：</strong>皮肤根目录下的 <code>.jpg</code>/.jpeg/.png/.webp/.svg 文件名；一旦声明，文件必须真实存在。</li>
+    <li><strong><code>settings</code>（可选）：</strong>最多声明 20 个皮肤专属配置项（支持 <code>text</code>、<code>textarea</code>、<code>boolean</code>、<code>color</code>、<code>select</code>、<code>number</code>，可配置 <code>default</code>、<code>required</code>、<code>placeholder</code>、<code>options</code>、<code>min</code>、<code>max</code>）。保存接口（<code>PUT /api/v1/admin/skins/settings</code>）会按 Schema 校验，运行时通过 <code>pf.boot.settings</code> 读取。如需兼容会拒绝内联 <code>settings</code> 的旧版 Kit v1 服务端，可将相同 JSON 数组写入同级 <code>skin.settings.json</code>（最大 64 KiB，两种方式只能选一种）。</li>
     <li><strong>严格字段校验：</strong>未知字段或字段拼写错误会直接报错并指出问题字段；<code>name</code> 缺省取 <code>id</code>。</li>
   </ul>
 
@@ -126,7 +132,7 @@ routes: [home, gallery, upload]</code></pre>
     <li><strong>静态资源用相对路径</strong>（<code>href="style.css"</code>、<code>src="app.js"</code>、字体放本地目录）。<strong>页面跳转链接一律用根绝对路径</strong>（如 <code>href="/gallery"</code>，不要写 <code>./gallery</code>——会被 <code>&lt;base&gt;</code> 解析到 <code>/skins/&lt;id&gt;/</code> 下）。</li>
     <li><strong>第三方皮肤不要引用根路径 <code>/assets/...</code></strong>（那是官方 SPA 的构建目录）。用 Vite 构建时设 <code>base: './'</code>，并把构建产物放进皮肤包内。</li>
     <li><strong>CSP 不会为皮肤放宽：</strong>不能引外链脚本、样式或字体（打包进本地——不能用 unpkg/jsdelivr/Google Fonts）；HTML 内联事件属性如 <code>onclick="..."</code> 被 CSP 禁止（请在 JS 里用 <code>addEventListener</code> 或 DOM 属性绑定）；只能请求本站接口（<code>connect-src 'self'</code>）。</li>
-    <li><strong><code>custom_css</code> 作用域：</strong>只注入官方页面与默认皮肤，<strong>不注入第三方皮肤</strong>。第三方皮肤如需站点强调色可读 <code>pf.boot.accent_color</code> 用 JS 设 CSS 变量。</li>
+    <li><strong><code>custom_css</code> 与设计令牌作用域：</strong>服务端会在官方页面与<strong>所有皮肤</strong>的 <code>&lt;/head&gt;</code> 前、皮肤自身样式之后统一内联初始暗色脚本、<code>theme_config.custom_css</code>、<code>accent_color</code>（映射到 <code>--primary</code>、<code>--ring</code>、<code>--accent</code>、<code>--gold</code>、<code>--pink</code> 与 <code>--accent-soft</code>）及全局设计令牌，确保部署者可覆盖最终样式。</li>
     <li><strong>成员页面的登录守卫：</strong>服务端对 <code>/gallery</code> 等 URL 的 HTML 也会响应匿名请求——皮肤 JS 应检查 <code>pf.session()</code>，未登录时跳 <code>/login?next=/gallery</code>。登录成功后会安全回跳到本站的 <code>next</code> 地址。</li>
   </ul>
 
@@ -134,7 +140,9 @@ routes: [home, gallery, upload]</code></pre>
   <ul>
     <li><code>pf.api(path, opts)</code> —— 带会话的请求封装（访问 <code>/api/v1</code>，解包 <code>data</code>，401 共享刷新重试）；<code>pf.session(force?)</code> / <code>pf.refreshSession()</code> / <code>pf.logout()</code>。</li>
     <li><code>pf.upload(files, opts)</code> —— 并发上传队列：进度、重试、<code>handle.add()</code> 追加，以及 <code>handle.cancel(id?)</code> 取消全部或单条（被取消项状态为 <code>cancelled</code>、不重试，并通过 <code>err.cancelled === true</code> 回调 <code>onFileError</code>）。登录成员走 <code>/images</code>，匿名访客走 <code>/upload</code>。</li>
-    <li>资源封装：<code>pf.images.list/get/publicGet/update/remove/batchRemove</code>、<code>pf.albums.list/create/update/remove</code>、<code>pf.tags.list/create/forImage/addToImage/removeFromImage</code>、<code>pf.strategies.list()</code>。</li>
+    <li>资源封装：<code>pf.images.list/get/publicGet/update/remove/batchMove/batchRemove</code>（<code>batchMove(keys, albumId)</code> 支持单次原子移动 1–200 张图片至相册或传 <code>null</code> 移出，任一项失败整批回滚）、<code>pf.albums.list/create/update/remove</code>、<code>pf.tags.list/create/forImage/addToImage/removeFromImage</code>、<code>pf.strategies.list()</code>。</li>
+    <li>图库状态：<code>pf.gallery.createLoader(pageSize)</code>、<code>pf.gallery.query(...)</code>、<code>pf.gallery.pageCount(...)</code> 与 <code>pf.gallery.onChange(cb)</code> —— 跨皮肤共享的无框架分页、筛选重置与批量变更通知模块。</li>
+    <li>品牌、内容与展示辅助：<code>pf.renderBrand(el, opts?)</code>（亮暗 Logo + 站名）、<code>pf.renderHeaderLinks(el, opts?)</code>、<code>pf.renderFooter(el, opts?)</code>、<code>pf.content(key)</code>、<code>pf.renderHomeContent(el, opts?)</code>、<code>pf.cachedSession()</code>（仅用于顶栏防闪烁首绘）及 <code>pf.imageSrc(img)</code> / <code>pf.thumbSrc(img)</code> / <code>pf.localURL(url)</code>（同源展示地址）。兼容旧版 Kit v1 服务端时调用前先检查方法是否存在。</li>
     <li><code>pf.link(img, format?)</code>、<code>pf.copy(img, format?)</code>、<code>pf.copyText(text)</code> —— 支持 <code>url</code>、<code>markdown</code>、<code>html</code>、<code>bbcode</code> 或含 <code>&#123;url&#125;</code>、<code>&#123;name&#125;</code> 的自定义模板。</li>
     <li>亮暗与多语言：<code>pf.theme()</code>、<code>pf.setTheme(mode)</code>、<code>pf.onThemeChange(cb)</code>；<code>pf.locale()</code>、<code>pf.setLocale(lng)</code>、<code>pf.onLocaleChange(cb)</code>、<code>pf.messages(dict)</code>。</li>
   </ul>

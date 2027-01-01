@@ -8,19 +8,44 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 >
   <h1>Backup & Maintenance</h1>
   <p>
-    PicFast includes a <strong>Maintenance Dashboard</strong> in the admin console to view disk health, database statistics, and pHash coverage, along with a built-in cleanup tool. For deeper operations, the <code>picfast maintenance</code> CLI handles consistency checks, backups, restores, and thumbnail repairs.
+    PicFast includes a <strong>Maintenance Dashboard</strong> in the admin console to monitor disk health, job backlogs, database statistics, pHash coverage, and on-demand data consistency checks, along with expired image cleanup and pHash recalculation tools. For deeper operations, the <code>picfast maintenance</code> CLI handles consistency checks, storage doctor scans, backups, restores, and thumbnail repairs.
   </p>
 
   <h2>Admin Dashboard</h2>
   <p>
-    Navigate to <strong>Maintenance</strong> in the admin console to monitor system health and perform routine cleanups:
+    Navigate to <strong>Maintenance</strong> in the admin console to monitor system health and run routine maintenance tasks:
   </p>
   <ul>
-    <li><strong>Disk Health:</strong> Real-time storage capacity, usage, and inode statistics for the local backend.</li>
-    <li><strong>Database Stats:</strong> Overview of row counts, sizes, and pHash calculation coverage.</li>
-    <li><strong>Cleanup Tool:</strong> Identify and delete unlinked objects from the storage backend (files without a database record).</li>
-    <li><strong>Risk Audit:</strong> Check for configurations that might pose a security or operational risk.</li>
+    <li><strong>Job Backlogs:</strong> Auto-refreshes every 30 seconds, displaying pending, due, retrying counts, and oldest item age for <code>image_cleanup</code>, <code>outbox</code>, <code>webhook</code>, and <code>expired_images</code> queues (noting when webhooks are paused).</li>
+    <li><strong>Data Consistency Check:</strong> Triggers an on-demand read-only scan via <code>POST /api/v1/admin/maintenance/check-consistency</code> (30s timeout, shared advisory lock returning HTTP 409 if another check is running) without mutating counters or deleting files.</li>
+    <li><strong>Disk Health &amp; Storage Strategies:</strong> Real-time local disk usage and per-strategy health status.</li>
+    <li><strong>Database Stats &amp; pHash Coverage:</strong> Overview of table row counts, legacy on-disk thumbnail counts, and pHash calculation coverage.</li>
+    <li><strong>Maintenance Tools:</strong> Manually trigger expired image cleanup (<code>POST /api/v1/admin/maintenance/cleanup-expired</code>) and background pHash recalculation (<code>POST /api/v1/admin/maintenance/recalc-phash</code>).</li>
+    <li><strong>Risk Audit:</strong> Surfaces default JWT secrets, unhealthy storage strategies, pending moderation items, expired images, and low disk space.</li>
   </ul>
+
+  <h2>Database consistency checks</h2>
+  <p>
+    Run <code>picfast maintenance check-consistency</code> (or add <code>--json</code> for scheduled monitoring), or trigger the same read-only check from the admin Maintenance page. It reads a single database snapshot under a transaction-level advisory lock shared by the CLI and API. It does not repair data or read storage files — use <code>maintenance doctor</code> to verify files and thumbnails on storage.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Finding</th><th>Sample IDs</th><th>Condition</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>user_image_count</code>, <code>user_album_count</code></td><td>User</td><td>Stored total differs from the number of owned images or albums</td></tr>
+      <tr><td><code>album_image_count</code></td><td>Album</td><td>Stored total differs from album membership</td></tr>
+      <tr><td><code>image_album_owner</code></td><td>Image</td><td>Image and album owners differ</td></tr>
+      <tr><td><code>image_moderation</code></td><td>Image</td><td>Pending review missing, duplicate reviews, or review status mismatch</td></tr>
+      <tr><td><code>legacy_image</code></td><td>Image</td><td>No stored object link (warning only; includes ambiguous legacy paths left by migration 040)</td></tr>
+      <tr><td><code>image_object</code></td><td>Image</td><td>Linked stored object is not ready, or strategy, key, hashes, or size differ</td></tr>
+      <tr><td><code>unreferenced_object</code></td><td>Object</td><td>Ready stored object has no image references</td></tr>
+      <tr><td><code>missing_cleanup</code></td><td>Object</td><td>Writing or deleting object lacks a recovery or cleanup job</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Each finding returns the total count and up to 10 sample IDs; only <code>legacy_image</code> counts as a warning. The CLI exits with <code>0</code> (clean or warnings only), <code>3</code> (consistency errors found), <code>2</code> (invalid arguments), or <code>1</code> (execution failure, including a concurrent check). Automatic dashboard refreshes and Prometheus scrapes never run this full scan — see <a href="/docs/deployment#observability">Observability (Prometheus)</a> for queue backlog and skin fallback metrics.
+  </p>
 
   <h2>CLI: Before you run</h2>
   <ul>
@@ -39,6 +64,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
       <tr><th>Subcommand</th><th>Role</th></tr>
     </thead>
     <tbody>
+      <tr><td><code>check-consistency</code></td><td>Read‑only database snapshot check for counter drift, broken object/album/moderation links, and missing cleanup jobs (supports <code>--json</code>).</td></tr>
       <tr><td><code>doctor</code></td><td>Read‑only check of DB rows, stored objects, and thumbnails.</td></tr>
       <tr><td><code>backup</code></td><td>Writes a PostgreSQL custom‑format dump and can package object payloads into an archive.</td></tr>
       <tr><td><code>inspect</code></td><td>Validates <code>manifest.json</code> and checksums inside a backup tarball.</td></tr>
